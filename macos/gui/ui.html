@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<link rel="icon" href="/logo.png" />
+<title>Dromos VPN</title>
+<style>
+  :root {
+    --bg-deep: #06060B;
+    --bg-track: #0B0B15;
+    --bg-field: #070710;
+    --bg-log: #05050A;
+    --pill-bg: #0A0A14;
+    --telemetry-bg: #131326;
+    --telemetry-hi: #211159;
+    --accent: #7C3AED;
+    --accent-mid: #8B5CF6;
+    --accent-core: #C4B5FD;
+    --accent-tube: #EDE9FE;
+    --accent-deep: #4C1D95;
+    --accent-bright: #D8B4FE;
+    --accent-soft: #A78BFA;
+    --accent-rim: #2D1F4D;
+    --text-primary: #F6F4FF;
+    --text-secondary: #B8B0D4;
+    --text-muted: #7C7499;
+    --log-text: #DFDBF0;
+    --log-ts: #6D658A;
+    --log-ok: #E6D6FF;
+    --error: #FF7DA8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; min-height: 100%;
+    background: var(--bg-deep); color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #bgCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+  #auraOverlay {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 90% 55% at 32% 24%, rgba(124, 58, 237, 0.34) 0%, transparent 70%),
+      radial-gradient(ellipse 75% 50% at 80% 72%, rgba(139, 92, 246, 0.22) 0%, transparent 68%);
+    opacity: 0.24; animation: auraIdle 3.7s ease-in-out infinite;
+  }
+  body.state-connecting #auraOverlay { animation: auraFast 1.1s ease-in-out infinite; }
+  body.state-active #auraOverlay { animation: auraActive 2.3s ease-in-out infinite; }
+  @keyframes auraIdle { 0%,100% { opacity: 0.16; } 50% { opacity: 0.30; } }
+  @keyframes auraFast { 0%,100% { opacity: 0.45; } 50% { opacity: 0.85; } }
+  @keyframes auraActive { 0%,100% { opacity: 0.62; } 50% { opacity: 0.94; } }
+
+  .wrap {
+    position: relative; z-index: 1; max-width: 540px; margin: 0 auto;
+    padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 13px;
+  }
+
+  .caption { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+  .caption-left { display: flex; align-items: center; gap: 9px; }
+  .caption-left img { width: 24px; height: 24px; border-radius: 6px; box-shadow: 0 0 10px rgba(124,58,237,0.45); }
+  .caption-left span { font-size: 15px; font-weight: 700; color: #F2ECFF; }
+  .mac-badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
+    color: var(--accent-bright); background: rgba(124,58,237,0.18);
+    border: 1px solid rgba(167,139,250,0.38); border-radius: 6px; padding: 3px 8px;
+  }
+
+  .role-segment {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px;
+    border-radius: 999px; background: var(--bg-track); border: 1.2px solid var(--accent-rim);
+    box-shadow: 0 0 10px rgba(124,58,237,0.14), inset 0 1px 4px rgba(0,0,0,0.72);
+    overflow: hidden;
+  }
+  .seg-thumb {
+    position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
+    border-radius: 999px; background: linear-gradient(180deg, #27184A 0%, #170E2E 100%);
+    border: 1.35px solid #EDE9FE;
+    box-shadow: 0 0 3px rgba(237,233,254,0.58), 0 0 9px rgba(139,92,246,0.62), 0 0 15px rgba(124,58,237,0.36);
+    transform: translate3d(0%,0,0); transition: transform 0.26s cubic-bezier(0.32,0.72,0,1);
+    pointer-events: none;
+  }
+  .role-segment.right .seg-thumb { transform: translate3d(100%,0,0); }
+  .seg-btn {
+    position: relative; z-index: 1; border: 0; background: transparent; color: var(--text-secondary);
+    font-family: inherit; font-size: 13px; font-weight: 600; padding: 10px 8px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: color 0.2s ease;
+  }
+  .seg-btn svg { width: 15px; height: 15px; color: #9A8CC2; transition: color 0.2s ease; }
+  .seg-btn.active, .seg-btn.active svg { color: #FFFFFF; }
+
+  .neon-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(16,16,29,0.94) 0%, rgba(9,9,19,0.96) 100%);
+    border-radius: 13px; padding: 15px; border: 1.3px solid rgba(167,139,250,0.52);
+    box-shadow: 0 0 8px rgba(139,92,246,0.24), 0 0 16px rgba(124,58,237,0.14);
+  }
+  .hero-card::before {
+    content: ""; position: absolute; inset: -1.5px; border-radius: 13.5px;
+    border: 1.4px solid #EDE9FE;
+    box-shadow: 0 0 4px rgba(237,233,254,0.72), 0 0 14px rgba(139,92,246,0.75), 0 0 26px rgba(124,58,237,0.45);
+    pointer-events: none; opacity: 0.16; animation: glowIdle 3.7s ease-in-out infinite;
+  }
+  body.state-connecting .hero-card::before { animation: glowFast 1.1s ease-in-out infinite; }
+  body.state-active .hero-card::before { animation: glowActive 2.3s ease-in-out infinite; }
+  @keyframes glowIdle { 0%,100% { opacity: 0.10; } 50% { opacity: 0.36; } }
+  @keyframes glowFast { 0%,100% { opacity: 0.42; } 50% { opacity: 0.98; } }
+  @keyframes glowActive { 0%,100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+
+  .hero-grid { display: grid; grid-template-columns: 196px 1fr; gap: 14px; align-items: stretch; }
+  .btn-hero {
+    position: relative; overflow: hidden; border-radius: 11px; border: 1.55px solid var(--accent-tube);
+    background: linear-gradient(180deg, #1E1148 0%, #100829 100%); color: #FFF; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    padding: 16px 10px; font-family: inherit;
+    box-shadow: 0 0 3px rgba(237,233,254,0.72), 0 0 12px rgba(139,92,246,0.72), 0 0 22px rgba(124,58,237,0.45);
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .btn-hero.primary-fill { background: linear-gradient(180deg, #7C3AED 0%, #4C1D95 100%); border-color: #D8B4FE; }
+  .btn-hero:hover { filter: brightness(1.08); }
+  .btn-hero:active { transform: scale(0.98); }
+  .btn-hero .btn-title { font-size: 16.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
+  .btn-hero .btn-title svg { width: 17px; height: 17px; }
+  .btn-hero .btn-sub { font-size: 8.5px; font-weight: 700; letter-spacing: 0.85px; color: var(--accent-tube); text-transform: uppercase; }
+
+  .code-col { display: flex; flex-direction: column; justify-content: center; }
+  .lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.75px; color: var(--accent-bright); text-transform: uppercase; margin-bottom: 6px; }
+  .code-well {
+    display: flex; align-items: center; gap: 8px; background: var(--bg-log);
+    border: 1.3px solid var(--accent-rim); border-radius: 10px; padding: 6px 8px 6px 12px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.72);
+  }
+  .code-well:focus-within { border-color: var(--accent-tube); box-shadow: 0 0 12px rgba(139,92,246,0.52), inset 0 2px 8px rgba(0,0,0,0.72); }
+  .code-input {
+    flex: 1; background: transparent; border: 0; outline: none; color: #F3EEFF;
+    font-family: inherit; font-size: 25px; font-weight: 600; letter-spacing: 3px; text-align: center; width: 100%; min-width: 0;
+  }
+  .code-input::placeholder { color: #3D3559; }
+  .code-hint { font-size: 11px; color: var(--text-muted); margin-top: 7px; }
+
+  .mini-btn {
+    font-family: inherit; background: linear-gradient(180deg, #161329 0%, #0C0A18 100%);
+    color: var(--accent-bright); border: 1px solid rgba(167,139,250,0.42); border-radius: 7px;
+    padding: 6px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .mini-btn:hover, .mini-btn.feedback { color: #FFF; border-color: var(--accent-tube); }
+  .mini-btn svg { width: 12px; height: 12px; }
+
+  .status-pill {
+    position: relative; overflow: hidden; display: flex; align-items: center; gap: 9px;
+    background: var(--pill-bg); border: 1.3px solid rgba(139,92,246,0.42); border-radius: 10px; padding: 10px 12px;
+  }
+  body.state-active .status-pill { border-color: #D8B4FE; box-shadow: 0 0 10px rgba(124,58,237,0.45); }
+  .status-pill::after {
+    content: ""; position: absolute; left: 0; bottom: 0; width: 45%; height: 2.4px;
+    background: linear-gradient(90deg, transparent, #EDE9FE, transparent); opacity: 0; transform: translate3d(-100%,0,0);
+  }
+  body.state-connecting .status-pill::after { opacity: 1; animation: beam 0.92s linear infinite; }
+  @keyframes beam { 0% { transform: translate3d(-100%,0,0); } 100% { transform: translate3d(330%,0,0); } }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; border: 1.7px solid var(--accent-soft); }
+  body.state-connecting .dot, body.state-active .dot { background: var(--accent-tube); border-color: var(--accent-tube); box-shadow: 0 0 8px rgba(139,92,246,0.8); }
+  .dot.err { background: var(--error) !important; border-color: var(--error) !important; }
+  .status-text { flex: 1; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tele-group { display: flex; gap: 5px; flex-shrink: 0; }
+  .tele-pill {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; font-weight: 600;
+    color: #E2D9FF; background: var(--telemetry-bg); border: 1px solid rgba(167,139,250,0.42); padding: 2px 7px; border-radius: 5px;
+  }
+  .tele-pill.hi { background: var(--telemetry-hi); color: #FFF; border-color: rgba(237,233,254,0.65); }
+
+  .row { display: flex; gap: 10px; align-items: center; }
+  .btn-sec {
+    flex: 1; padding: 10px 8px; border-radius: 10px; font-family: inherit;
+    background: linear-gradient(180deg, #10101F 0%, #0A0A14 100%); color: var(--text-primary);
+    border: 1.25px solid rgba(167,139,250,0.42); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .btn-sec:hover { border-color: var(--accent-tube); background: linear-gradient(180deg, #1B123D 0%, #100A24 100%); }
+  .btn-sec svg { width: 14px; height: 14px; color: var(--accent-bright); }
+
+  .bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .toggle-wrap { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-size: 12.5px; color: var(--text-secondary); }
+  .toggle-track { width: 36px; height: 20px; border-radius: 999px; background: #171426; border: 1px solid var(--accent-rim); position: relative; transition: background 0.2s ease; }
+  .toggle-track.on { background: linear-gradient(90deg, #7C3AED, #A78BFA); border-color: var(--accent-tube); }
+  .toggle-knob { width: 14px; height: 14px; border-radius: 50%; background: #FFF; position: absolute; top: 2px; left: 2px; transition: transform 0.2s ease; }
+  .toggle-track.on .toggle-knob { transform: translateX(16px); }
+
+  .console-wrap {
+    display: none; flex-direction: column; height: 220px;
+    background: rgba(5,5,10,0.96); border: 1.35px solid #C4B5FD; border-radius: 11px; padding: 10px 12px;
+    box-shadow: 0 0 10px rgba(124,58,237,0.32); overflow: hidden;
+  }
+  body.log-open .console-wrap { display: flex; }
+  .console-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .console { flex: 1; overflow-y: auto; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; line-height: 1.48; color: var(--log-text); }
+  .console .ts { color: var(--log-ts); }
+  .console .ok { color: var(--log-ok); }
+  .console .err { color: var(--error); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body class="state-disconnected">
+<canvas id="bgCanvas"></canvas>
+<div id="auraOverlay"></div>
+
+<div class="wrap">
+  <div class="caption">
+    <div class="caption-left">
+      <img src="/logo.png" alt="" />
+      <span>Dromos VPN</span>
+    </div>
+    <span class="mac-badge">macOS Universal</span>
+  </div>
+
+  <div id="roleSegment" class="role-segment">
+    <div class="seg-thumb"></div>
+    <button id="tabHost" class="seg-btn active" type="button">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2,10 10,2.5 18,10" /><polyline points="4.5,9.5 4.5,15.2 6.5,17.2 13.5,17.2 15.5,15.2 15.5,9.5" /></svg>
+      <span>Host Device (Server)</span>
+    </button>
+    <button id="tabClient" class="seg-btn" type="button">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="5,4 15,4 16.5,5.5 16.5,13 3.5,13 3.5,5.5" /><polyline points="1.8,16.5 3.4,14.3 16.6,14.3 18.2,16.5" /></svg>
+      <span>Remote Device (Client)</span>
+    </button>
+  </div>
+
+  <div class="neon-card hero-card">
+    <div class="hero-grid">
+      <button id="btnConnect" class="btn-hero primary-fill" type="button">
+        <span class="btn-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17.5 6.5a8.2 8.2 0 1 1-11 0" /><line x1="12" y1="2.8" x2="12" y2="11.4" /></svg>
+          <span id="lblConnect">Connect</span>
+        </span>
+        <span id="lblSub" class="btn-sub">START HOST TUNNEL</span>
+      </button>
+      <div class="code-col">
+        <span class="lbl">Host 6-Digit Code</span>
+        <div class="code-well">
+          <input id="codeInput" class="code-input" type="text" maxlength="6" placeholder="000000" readonly />
+          <button id="btnCodeAction" class="mini-btn" type="button"><span id="lblCodeAction">Copy</span></button>
+        </div>
+        <div id="codeHint" class="code-hint">Share this code with your remote device</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-pill">
+    <div id="statusDot" class="dot"></div>
+    <div id="statusText" class="status-text">Ready to host</div>
+    <div class="tele-group">
+      <span class="tele-pill">WSS</span>
+      <span id="vipChip" class="tele-pill">10.7.0.1</span>
+      <span id="timerChip" class="tele-pill hi hidden">00:00:00</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="btnPing" class="btn-sec" type="button">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,10 6,10 8.5,4 11.5,16 14,10 18,10" /></svg>
+      <span>Ping Tunnel</span>
+    </button>
+    <button id="btnCheckIP" class="btn-sec" type="button">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7.5" /><ellipse cx="10" cy="10" rx="3.4" ry="7.5" /><line x1="2.7" y1="10" x2="17.3" y2="10" /></svg>
+      <span>Check My Public IP</span>
+    </button>
+    <button id="btnToggleLog" class="btn-sec" type="button">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="3.5,5.8 9,10 3.5,14.2" /><line x1="10.6" y1="14" x2="17" y2="14" /></svg>
+      <span id="lblToggleLog">Live Tunnel ▾</span>
+    </button>
+  </div>
+
+  <div class="bottom-bar">
+    <div id="btnStartLogin" class="toggle-wrap">
+      <div id="loginTrack" class="toggle-track"><div class="toggle-knob"></div></div>
+      <span>Start at Login</span>
+    </div>
+    <div class="row" style="gap: 8px;">
+      <button id="btnQuit" class="mini-btn" style="padding: 7px 11px;" type="button">Disconnect &amp; Quit</button>
+    </div>
+  </div>
+
+  <div id="logCard" class="console-wrap">
+    <div class="console-head">
+      <span class="lbl" style="margin:0;color:var(--text-secondary);">Live Tunnel Console</span>
+      <div class="row" style="gap:6px;">
+        <button id="btnCopyLog" class="mini-btn" type="button">Copy</button>
+        <button id="btnClearLog" class="mini-btn" type="button">Clear</button>
+      </div>
+    </div>
+    <div id="consoleLog" class="console"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const api = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+
+  let role = "server", hostCode = "", clientCode = "";
+  let isConnected = false, isConnecting = false, isLogOpen = false, startAtLogin = false, connectedSince = 0;
+
+  function renderBg() {
+    const c = $("bgCanvas");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    c.width = w * dpr; c.height = h * dpr;
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#06060B"; ctx.fillRect(0, 0, w, h);
+    let seed = 902107 >>> 0;
+    const rng = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed >>> 0; };
+    const lerpRGB = (a, b, t) => { const k = Math.max(0, Math.min(1, t)); return `rgb(${Math.round(a[0]+(b[0]-a[0])*k)},${Math.round(a[1]+(b[1]-a[1])*k)},${Math.round(a[2]+(b[2]-a[2])*k)})`; };
+    const cols = 9, rows = Math.max(8, Math.round(h / 60));
+    const cw = w / (cols - 1), ch = h / (rows - 1);
+    const pts = [];
+    for (let r = 0; r < rows; r++) {
+      const row = [];
+      for (let k = 0; k < cols; k++) {
+        let x = k * cw, y = r * ch;
+        if (k > 0 && k < cols - 1) x += ((rng() % 1000) / 999 - 0.5) * cw * 0.68;
+        if (r > 0 && r < rows - 1) y += ((rng() % 1000) / 999 - 0.5) * ch * 0.68;
+        row.push([x, y]);
+      }
+      pts.push(row);
+    }
+    const dO = [6,6,11], mO = [17,16,33], hO = [25,21,51];
+    for (let r = 0; r < rows - 1; r++) {
+      for (let k = 0; k < cols - 1; k++) {
+        const p00 = pts[r][k], p10 = pts[r][k+1], p01 = pts[r+1][k], p11 = pts[r+1][k+1];
+        const tris = (rng() & 1) === 0 ? [[p00,p10,p11],[p00,p11,p01]] : [[p00,p10,p01],[p10,p11,p01]];
+        for (const tri of tris) {
+          const cy = (tri[0][1]+tri[1][1]+tri[2][1])/3;
+          const topFade = Math.min(1, Math.max(0, (cy - 44) / 70));
+          const rnd = (rng() % 1000) / 999;
+          const fv = rnd * topFade;
+          ctx.beginPath(); ctx.moveTo(tri[0][0],tri[0][1]); ctx.lineTo(tri[1][0],tri[1][1]); ctx.lineTo(tri[2][0],tri[2][1]); ctx.closePath();
+          ctx.fillStyle = fv < 0.65 ? lerpRGB(dO, mO, fv/0.65) : lerpRGB(mO, hO, (fv-0.65)/0.35);
+          ctx.fill();
+          if (topFade > 0.14) {
+            ctx.strokeStyle = rnd > 0.80 ? `rgba(167,139,250,${(0.24*topFade).toFixed(3)})` : `rgba(45,36,82,${(0.32*topFade).toFixed(3)})`;
+            ctx.lineWidth = 1; ctx.stroke();
+          }
+        }
+      }
+    }
+  }
+  renderBg();
+  window.addEventListener("resize", renderBg);
+
+  function fmtTime(sec) {
+    const h = String(Math.floor(sec/3600)).padStart(2,"0");
+    const m = String(Math.floor((sec%3600)/60)).padStart(2,"0");
+    const s = String(sec%60).padStart(2,"0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function renderUI() {
+    const isHost = role === "server";
+    $("roleSegment").classList.toggle("right", !isHost);
+    $("tabHost").classList.toggle("active", isHost);
+    $("tabClient").classList.toggle("active", !isHost);
+    $("codeInput").readOnly = isHost;
+    $("codeInput").value = isHost ? hostCode : clientCode;
+    $("lblCodeAction").textContent = isHost ? "Copy" : "Paste";
+    $("codeHint").textContent = isHost ? "Share this code with your remote device" : "Enter the 6-digit code shown on your host device";
+    $("loginTrack").classList.toggle("on", startAtLogin);
+
+    document.body.classList.remove("state-disconnected", "state-connecting", "state-active");
+    if (isConnecting) document.body.classList.add("state-connecting");
+    else if (isConnected) document.body.classList.add("state-active");
+    else document.body.classList.add("state-disconnected");
+
+    const btn = $("btnConnect");
+    if (isConnecting) {
+      btn.classList.remove("primary-fill");
+      $("lblConnect").textContent = "Cancel";
+      $("lblSub").textContent = "ESTABLISHING LINK...";
+    } else if (isConnected) {
+      btn.classList.remove("primary-fill");
+      $("lblConnect").textContent = "Disconnect";
+      $("lblSub").textContent = "TUNNEL ACTIVE • CLICK TO STOP";
+    } else {
+      btn.classList.add("primary-fill");
+      $("lblConnect").textContent = "Connect";
+      $("lblSub").textContent = isHost ? "START HOST TUNNEL" : "START REMOTE TUNNEL";
+      $("timerChip").classList.add("hidden");
+    }
+  }
+
+  function appendLog(line, kind = "") {
+    const el = document.createElement("div");
+    const ts = new Date().toTimeString().slice(0,8);
+    el.innerHTML = `<span class="ts">${ts} </span><span class="${kind}"></span>`;
+    el.lastChild.textContent = line;
+    const box = $("consoleLog");
+    box.appendChild(el);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function applyState(st) {
+    if (st.role) role = st.role;
+    if (st.hostCode) hostCode = st.hostCode;
+    if (typeof st.clientCode === "string") clientCode = st.clientCode;
+    if (typeof st.startAtLogin === "boolean") startAtLogin = st.startAtLogin;
+    isConnected = !!st.connected;
+    isConnecting = !!st.connecting;
+    connectedSince = st.connectedSince || 0;
+    if (st.status) $("statusText").textContent = st.status;
+    $("statusDot").className = st.isErr ? "dot err" : "dot";
+    if (st.vip) $("vipChip").textContent = st.vip;
+    renderUI();
+  }
+
+  $("tabHost").addEventListener("click", () => { if (!isConnected && !isConnecting) api("/api/role", { role: "server" }); });
+  $("tabClient").addEventListener("click", () => { if (!isConnected && !isConnecting) api("/api/role", { role: "client" }); });
+  $("codeInput").addEventListener("input", () => {
+    if (role !== "client") return;
+    clientCode = $("codeInput").value.replace(/\D/g, "").slice(0, 6);
+    $("codeInput").value = clientCode;
+    api("/api/code", { code: clientCode });
+  });
+  $("btnCodeAction").addEventListener("click", async () => {
+    if (role === "server") {
+      try { await navigator.clipboard.writeText(hostCode); } catch {}
+      $("lblCodeAction").textContent = "Copied"; $("btnCodeAction").classList.add("feedback");
+      setTimeout(() => { $("lblCodeAction").textContent = "Copy"; $("btnCodeAction").classList.remove("feedback"); }, 1200);
+    } else {
+      try {
+        const txt = await navigator.clipboard.readText();
+        const digits = (txt || "").replace(/\D/g, "").slice(0, 6);
+        if (digits) {
+          clientCode = digits; $("codeInput").value = digits; api("/api/code", { code: digits });
+          $("lblCodeAction").textContent = "Pasted"; $("btnCodeAction").classList.add("feedback");
+          setTimeout(() => { $("lblCodeAction").textContent = "Paste"; $("btnCodeAction").classList.remove("feedback"); }, 1200);
+        }
+      } catch { $("codeInput").focus(); }
+    }
+  });
+  $("btnConnect").addEventListener("click", () => api("/api/toggle", { role, code: role === "server" ? hostCode : clientCode }));
+  $("btnPing").addEventListener("click", () => api("/api/ping"));
+  $("btnCheckIP").addEventListener("click", () => api("/api/ip"));
+  $("btnToggleLog").addEventListener("click", () => {
+    isLogOpen = !isLogOpen;
+    document.body.classList.toggle("log-open", isLogOpen);
+    $("lblToggleLog").textContent = isLogOpen ? "Live Tunnel ▴" : "Live Tunnel ▾";
+    try { window.resizeTo(548, isLogOpen ? 720 : 510); } catch {}
+  });
+  $("btnCopyLog").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("consoleLog").innerText || ""); } catch {} });
+  $("btnClearLog").addEventListener("click", () => { $("consoleLog").innerHTML = ""; api("/api/clear-logs"); });
+  $("btnStartLogin").addEventListener("click", () => api("/api/login-item", { enabled: !startAtLogin }));
+  $("btnQuit").addEventListener("click", async () => { await api("/api/quit"); window.close(); });
+
+  setInterval(() => {
+    if (isConnected && connectedSince > 0) {
+      $("timerChip").textContent = fmtTime(Math.max(0, Math.floor(Date.now()/1000) - connectedSince));
+      $("timerChip").classList.remove("hidden");
+    }
+  }, 1000);
+
+  fetch("/api/init").then(r => r.json()).then(st => {
+    applyState(st);
+    if (Array.isArray(st.logs)) st.logs.forEach(l => appendLog(l.line, l.kind || ""));
+  });
+
+  const es = new EventSource("/api/events");
+  es.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === "state") applyState(msg);
+    else if (msg.type === "log") appendLog(msg.line, msg.kind || "");
+    else if (msg.type === "hostCode") { hostCode = msg.code; renderUI(); }
+  };
+})();
+</script>
+</body>
+</html>
