@@ -1,7 +1,7 @@
 // Dromos VPN Offline-First Service Worker
 // Caches the entire iOS web app locally on the iPhone so opening the Home Screen
 // icon works 100% offline—even on school/corporate Wi-Fi that blocks github.io.
-const CACHE_NAME = "dromos-vpn-offline-v3";
+const CACHE_NAME = "dromos-vpn-offline-v4";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

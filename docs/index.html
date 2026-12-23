@@ -67,11 +67,18 @@
     position: relative;
     z-index: 1;
     max-width: 480px;
+    min-height: 100dvh;
     margin: 0 auto;
-    padding: calc(env(safe-area-inset-top, 18px) + 28px) 14px calc(env(safe-area-inset-bottom, 16px) + 26px);
+    padding: calc(env(safe-area-inset-top, 18px) + 28px) 14px calc(env(safe-area-inset-bottom, 16px) + 18px);
     display: flex;
     flex-direction: column;
     gap: 13px;
+  }
+
+  #view-app {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
 
   /* Minimal Windows Caption Bar positioned cleanly below Dynamic Island */
@@ -379,8 +386,12 @@
     box-shadow: 0 0 8px rgba(124, 58, 237, 0.45);
   }
 
-  /* Exact Windows LIVE TUNNEL CONSOLE */
+  /* Exact Windows LIVE TUNNEL CONSOLE — extends cleanly to bottom of screen */
   .console-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
     background: rgba(5, 5, 10, 0.96);
     border: 1.35px solid #C4B5FD;
     border-radius: 11px;
@@ -394,9 +405,11 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 8px;
+    flex-shrink: 0;
   }
   .console {
-    max-height: 175px;
+    flex: 1;
+    min-height: 180px;
     overflow-y: auto;
     font-family: ui-monospace, "SF Mono", Consolas, monospace;
     font-size: 11px;
@@ -584,18 +597,21 @@
   <!-- =================================================================== -->
   <section id="view-setup">
     <div class="neon-card">
-      <span class="lbl">Home PC 6-Digit Code</span>
+      <span class="lbl">Host 6-Digit Code</span>
       <div class="code-well">
         <input id="setupCodeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
         <button id="btnSetupPaste" class="mini-btn" type="button">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-            <polygon points="8.5,3 15.5,3 17.5,5.2 17.5,14.8 8.5,14.8" />
-            <polyline points="8.5,16.8 3.2,16.8 3.2,7.8 8,7.8" />
+          <!-- Crisp Clipboard Paste Icon SVG -->
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="2.2" width="6" height="3.2" rx="1" />
+            <path d="M7 3.8H5a1.5 1.5 0 0 0-1.5 1.5v11.2A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5V5.3A1.5 1.5 0 0 0 15 3.8h-2" />
+            <line x1="7" y1="10" x2="13" y2="10" />
+            <line x1="7" y1="13.5" x2="11.5" y2="13.5" />
           </svg>
           Paste
         </button>
       </div>
-      <div id="setupHostBadge" class="host-badge">Enter the 6-digit code shown on your Home PC Dromos VPN app.</div>
+      <div id="setupHostBadge" class="host-badge">Enter the 6-digit code shown on your host device.</div>
 
       <span class="lbl">Home Screen Icon</span>
       <div class="icon-stage">
@@ -684,29 +700,32 @@
     <div class="neon-card">
       <button id="btnConnect" class="btn-hero" type="button">
         <span class="btn-title">
-          <!-- Exact Windows Stop/Diamond Vector Icon SVG -->
-          <svg viewBox="0 0 20 20" fill="none">
-            <polygon points="10,2 18,10 10,18 2,10" stroke="#EDE9FE" stroke-width="1.6" stroke-linejoin="miter" />
-            <polygon points="10,6.4 13.6,10 10,13.6 6.4,10" fill="#EDE9FE" />
+          <!-- Crisp Power Icon SVG -->
+          <svg viewBox="0 0 20 20" fill="none" stroke="#EDE9FE" stroke-width="1.85" stroke-linecap="round">
+            <path d="M14.6 5.4a6.8 6.8 0 1 1-9.2 0" />
+            <line x1="10" y1="2.2" x2="10" y2="9.4" />
           </svg>
           Connect / Disconnect
         </span>
-        <span class="btn-sub">TOGGLE REMOTE HOME PC TUNNEL</span>
+        <span class="btn-sub">TOGGLE REMOTE TUNNEL</span>
       </button>
 
       <div style="margin-top: 14px;">
-        <span class="lbl">Home PC 6-Digit Code</span>
+        <span class="lbl">Host 6-Digit Code</span>
         <div class="code-well">
           <input id="codeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
           <button id="btnPaste" class="mini-btn" type="button">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-              <polygon points="8.5,3 15.5,3 17.5,5.2 17.5,14.8 8.5,14.8" />
-              <polyline points="8.5,16.8 3.2,16.8 3.2,7.8 8,7.8" />
+            <!-- Crisp Clipboard Paste Icon SVG -->
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="7" y="2.2" width="6" height="3.2" rx="1" />
+              <path d="M7 3.8H5a1.5 1.5 0 0 0-1.5 1.5v11.2A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5V5.3A1.5 1.5 0 0 0 15 3.8h-2" />
+              <line x1="7" y1="10" x2="13" y2="10" />
+              <line x1="7" y1="13.5" x2="11.5" y2="13.5" />
             </svg>
             Paste
           </button>
         </div>
-        <div class="code-subhint">Enter the 6-digit code shown on your Home PC host</div>
+        <div class="code-subhint">Enter the 6-digit code shown on your host device</div>
       </div>
     </div>
 
@@ -724,11 +743,11 @@
     <!-- Exact Windows Action Button Row -->
     <div class="row" style="margin-top: 12px;">
       <button id="btnCheckIP" class="btn-sec" type="button">
-        <!-- Exact Windows Faceted Hexagonal Globe Icon SVG -->
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="miter">
-          <polygon points="10,2 17,6 17,14 10,18 3,14 3,6" />
-          <polygon points="10,2 13.3,10 10,18 6.7,10" />
-          <line x1="3" y1="10" x2="17" y2="10" />
+        <!-- Crisp Circular Globe Icon SVG -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10" cy="10" r="7.5" />
+          <ellipse cx="10" cy="10" rx="3.4" ry="7.5" />
+          <line x1="2.7" y1="10" x2="17.3" y2="10" />
         </svg>
         Check My Public IP
       </button>
@@ -1076,15 +1095,15 @@
     const mySeq = ++lookupSeq;
     resolvedHomeInfo = null;
     if (code.length !== 6) {
-      setSetupBadge("Enter the 6-digit code shown on your Home PC Dromos VPN app.");
+      setSetupBadge("Enter the 6-digit code shown on your host device.");
       return null;
     }
-    setSetupBadge(`Looking up Home PC [${code}]...`);
+    setSetupBadge(`Looking up host [${code}]...`);
     try {
       const res = await resolveCodeToFingerprint(code);
       if (mySeq !== lookupSeq) return null;
       if (!res || !res.endpoint) {
-        setSetupBadge(`No online Home PC found for [${code}]. Make sure your Home PC is running Dromos VPN Host mode.`, "warn");
+        setSetupBadge(`No online host found for [${code}]. Make sure your host device is running Dromos VPN in Host mode.`, "warn");
         return null;
       }
       const hostOnly = res.endpoint.replace(/^https?:\/\//i, "").replace(/^wss?:\/\//i, "").split("/")[0].split(":")[0];
@@ -1110,21 +1129,21 @@
           saveState();
         }
         const ready = !!(info.ikeDirectReady || info.ikeRelayReady);
-        const modeTag = info.relay ? "Relay" : (info.publicIP ? "UPnP 5G/Away" : "Home Wi-Fi");
+        const modeTag = info.relay ? "Relay" : (info.publicIP ? "UPnP 5G/Away" : "Local Wi-Fi");
         if (ready && (state.relayHost || detectedHost)) {
-          setSetupBadge(`Home PC [${code}] Online & Ready • ${modeTag} (${state.relayHost || detectedHost})`, "ok");
+          setSetupBadge(`Host [${code}] Online & Ready • ${modeTag} (${state.relayHost || detectedHost})`, "ok");
         } else if (!ready) {
-          setSetupBadge(`Home PC [${code}] found, but UDP 500/4500 is blocked on that PC. Update Home PC to v1.0.5+.`, "warn");
+          setSetupBadge(`Host [${code}] found, but UDP 500/4500 is blocked on that device. Update host to v1.0.5+.`, "warn");
         } else {
-          setSetupBadge(`Home PC [${code}] Online. Set Server / Relay Address in Advanced if needed.`, "ok");
+          setSetupBadge(`Host [${code}] Online. Set Server / Relay Address in Advanced if needed.`, "ok");
         }
       } else {
-        setSetupBadge(`Home PC [${code}] Online (${hostOnly}). Update Home PC to v1.0.3+ for auto-IP detection.`, "ok");
+        setSetupBadge(`Host [${code}] Online (${hostOnly}). Update host to v1.0.5+ for auto-IP detection.`, "ok");
       }
       return { baseUrl, info, fingerprint: res.fingerprint };
     } catch {
       if (mySeq !== lookupSeq) return null;
-      setSetupBadge(`Could not reach Home PC [${code}]. Check internet and try again.`, "warn");
+      setSetupBadge(`Could not reach host [${code}]. Check internet and try again.`, "warn");
       return null;
     }
   }
@@ -1138,7 +1157,7 @@
     updateClientReadyLabel();
     if (triggerLookup) {
       if (clean.length === 6) lookupHomePCForSetup(clean);
-      else setSetupBadge("Enter the 6-digit code shown on your Home PC Dromos VPN app.");
+      else setSetupBadge("Enter the 6-digit code shown on your host device.");
     }
   }
 
