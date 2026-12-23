@@ -12,7 +12,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
-	_ "embed"
+	"embed"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
@@ -54,6 +54,9 @@ const (
 
 //go:embed ios_app.html
 var embeddedIOSAppHTML []byte
+
+//go:embed webassets/*
+var embeddedWebAssets embed.FS
 
 type packetSender func([]byte) error
 
@@ -328,6 +331,26 @@ func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, activeCode, ios
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(page))
+	})
+
+	mux.HandleFunc("/ios/assets/", func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/ios/assets/")
+		if name == "" || strings.Contains(name, "..") || strings.Contains(name, "/") {
+			http.NotFound(w, r)
+			return
+		}
+		data, err := embeddedWebAssets.ReadFile("webassets/" + name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		if strings.HasSuffix(name, ".png") {
+			w.Header().Set("Content-Type", "image/png")
+		} else if strings.HasSuffix(name, ".ttf") {
+			w.Header().Set("Content-Type", "font/ttf")
+		}
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		_, _ = w.Write(data)
 	})
 
 	mux.HandleFunc("/ios/profile", func(w http.ResponseWriter, r *http.Request) {

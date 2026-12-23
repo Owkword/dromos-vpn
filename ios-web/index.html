@@ -6,241 +6,392 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Dromos VPN" />
-<meta name="theme-color" content="#090912" />
+<meta name="theme-color" content="#06060B" />
+<link rel="apple-touch-icon" href="/ios/assets/logo.png" />
 <title>Dromos VPN</title>
 <!--DROMOS_AUTO_CONFIG-->
 <style>
-  :root {
-    --bg: #080811;
-    --card: #111122;
-    --field: #0b0b18;
-    --accent: #9147ff;
-    --accent-bright: #c48eff;
-    --accent-glow: #6d28d9;
-    --text: #f4eeff;
-    --text-dim: #a9a2c4;
-    --muted: #767094;
-    --ok: #4ae89e;
-    --err: #ff5678;
-    --radius: 18px;
+  @font-face {
+    font-family: "Chakra Petch";
+    src: url("/ios/assets/ChakraPetch-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
   }
+  @font-face {
+    font-family: "Chakra Petch";
+    src: url("/ios/assets/ChakraPetch-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Chakra Petch";
+    src: url("/ios/assets/ChakraPetch-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* Exact DromosUI.Theme palette from Windows DromosVPN.cs */
+  :root {
+    --bg-deep: #06060B;
+    --bg-track: #0B0B15;
+    --bg-card-top: #10101D;
+    --bg-card-bottom: #090913;
+    --bg-field: #070710;
+    --bg-log: #05050A;
+    --pill-bg: #0A0A14;
+    --telemetry-bg: #131326;
+    --telemetry-hi: #211159;
+
+    --accent: #7C3AED;
+    --accent-mid: #8B5CF6;
+    --accent-core: #C4B5FD;
+    --accent-tube: #EDE9FE;
+    --accent-deep: #4C1D95;
+    --accent-bright: #D8B4FE;
+    --accent-soft: #A78BFA;
+    --accent-rim: #2D1F4D;
+    --accent-dim-line: #1D1433;
+
+    --text-primary: #F6F4FF;
+    --text-secondary: #B8B0D4;
+    --text-muted: #736B90;
+    --log-text: #DFDBF0;
+    --log-ts: #6D658A;
+    --log-ok: #E6D6FF;
+    --error: #FF7DA8;
+  }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
   html, body {
     margin: 0; padding: 0; min-height: 100%;
-    background: radial-gradient(circle at 20% 0%, #1d0d42 0%, var(--bg) 48%, #06060d 100%);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    background-color: var(--bg-deep);
+    background-image:
+      radial-gradient(ellipse 85% 45% at 50% -10%, rgba(124, 58, 237, 0.28) 0%, rgba(76, 29, 149, 0.10) 45%, transparent 72%),
+      radial-gradient(circle at 85% 95%, rgba(139, 92, 246, 0.14) 0%, transparent 50%),
+      linear-gradient(180deg, #07070E 0%, #06060B 55%, #05050A 100%);
+    color: var(--text-primary);
+    font-family: "Chakra Petch", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     overscroll-behavior-y: none;
   }
+
   .wrap {
-    max-width: 440px; margin: 0 auto;
-    padding: calc(env(safe-area-inset-top, 16px) + 14px) 16px calc(env(safe-area-inset-bottom, 20px) + 28px);
-    display: flex; flex-direction: column; gap: 14px;
+    max-width: 460px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 14px) + 12px) 16px calc(env(safe-area-inset-bottom, 18px) + 26px);
+    display: flex; flex-direction: column; gap: 13px;
   }
-  .header { display: flex; align-items: center; justify-content: space-between; }
+
+  /* Header matching Windows DromosForm chrome */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--accent-dim-line);
+  }
+  .brand-row { display: flex; align-items: center; gap: 11px; }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 10px; object-fit: cover;
+    box-shadow: 0 0 14px rgba(124, 58, 237, 0.55), 0 0 0 1px rgba(216, 180, 254, 0.45);
+  }
   .brand h1 {
-    margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 2px;
-    background: linear-gradient(90deg, #fff, var(--accent-bright));
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 2.2px;
+    color: var(--text-primary);
+    text-shadow: 0 0 16px rgba(139, 92, 246, 0.55);
   }
-  .brand small { display: block; margin-top: 2px; font-size: 10px; letter-spacing: 1px; color: var(--text-dim); font-weight: 600; }
-  .icon-btn {
-    background: var(--card); border: 1px solid rgba(196, 142, 255, 0.35);
-    color: var(--accent-bright); border-radius: 12px; padding: 8px 12px;
-    font-size: 12px; font-weight: 700; cursor: pointer;
+  .brand small {
+    display: block; margin-top: 1px; font-size: 9.5px; letter-spacing: 1.3px;
+    color: var(--accent-bright); font-weight: 600; text-transform: uppercase;
   }
-  .card {
-    background: var(--card); border-radius: var(--radius); padding: 18px;
-    border: 1px solid rgba(145, 71, 255, 0.34);
-    box-shadow: 0 10px 28px rgba(0,0,0,0.42);
+
+  /* Neon-tube card matching Theme.PaintNeonCard */
+  .neon-card {
+    background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card-bottom) 100%);
+    border-radius: 14px; padding: 16px;
+    border: 1px solid rgba(139, 92, 246, 0.36);
+    box-shadow:
+      inset 0 1px 0 rgba(237, 233, 254, 0.10),
+      0 0 0 1px rgba(45, 31, 77, 0.55),
+      0 10px 28px rgba(0, 0, 0, 0.55);
+    position: relative;
   }
-  .card.glow {
-    border-color: rgba(196, 142, 255, 0.65);
-    box-shadow: 0 0 26px rgba(145, 71, 255, 0.25);
+  .neon-card.active-glow {
+    border-color: rgba(196, 181, 253, 0.62);
+    box-shadow:
+      inset 0 1px 0 rgba(237, 233, 254, 0.18),
+      0 0 18px rgba(124, 58, 237, 0.30),
+      0 0 2px rgba(237, 233, 254, 0.45),
+      0 12px 30px rgba(0, 0, 0, 0.60);
   }
+
+  /* MiniGoldButton style */
+  .mini-btn {
+    font-family: "Chakra Petch", sans-serif;
+    background: linear-gradient(180deg, #16112B 0%, #0D0B1B 100%);
+    color: var(--accent-bright);
+    border: 1px solid rgba(167, 139, 250, 0.42);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.18);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .mini-btn:active { transform: scale(0.97); }
+
   .lbl {
-    font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
-    color: var(--accent-bright); text-transform: uppercase; margin-bottom: 8px; display: block;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px;
+    color: var(--accent-bright); text-transform: uppercase;
+    margin-bottom: 7px; display: block;
   }
-  .code-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 14px; }
+
+  /* GoldFieldPanel style */
+  .code-well {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-log);
+    border: 1px solid var(--accent-rim);
+    border-radius: 10px;
+    padding: 6px 8px 6px 12px;
+    margin-bottom: 13px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 12px rgba(124, 58, 237, 0.14);
+  }
+  .code-well:focus-within {
+    border-color: var(--accent-soft);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 16px rgba(139, 92, 246, 0.35);
+  }
   .code-input {
-    flex: 1; background: var(--field); color: var(--text);
-    border: 1px solid rgba(145, 71, 255, 0.45); border-radius: 13px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 30px; font-weight: 800; letter-spacing: 6px;
-    text-align: center; padding: 12px 8px; outline: none; width: 100%; min-width: 0;
+    flex: 1; background: transparent; border: 0; outline: none;
+    color: #F3EEFF;
+    font-family: "Chakra Petch", ui-monospace, monospace;
+    font-size: 28px; font-weight: 700; letter-spacing: 7px;
+    text-align: center; width: 100%; min-width: 0;
   }
-  .code-input:focus { border-color: var(--accent-bright); box-shadow: 0 0 0 3px rgba(145,71,255,0.22); }
+
   .text-input {
-    width: 100%; background: var(--field); color: var(--text);
-    border: 1px solid rgba(145, 71, 255, 0.35); border-radius: 10px;
-    padding: 10px 12px; font-size: 14px; outline: none;
+    width: 100%; background: var(--bg-log); color: var(--text-primary);
+    border: 1px solid var(--accent-rim); border-radius: 8px;
+    padding: 9px 11px; font-size: 13.5px; outline: none;
+    font-family: "Chakra Petch", sans-serif;
   }
-  .btn {
-    border: 0; border-radius: 13px; font-weight: 700; cursor: pointer;
-    color: #fff; transition: transform 0.1s ease, opacity 0.15s ease;
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  }
-  .btn:active { transform: scale(0.98); }
-  .btn:disabled { opacity: 0.55; }
-  .btn-mini {
-    background: rgba(145,71,255,0.22); border: 1px solid rgba(196,142,255,0.45);
-    padding: 0 14px; font-size: 13px; border-radius: 13px;
-  }
+  .text-input:focus { border-color: var(--accent-soft); }
+
+  /* Primary GoldButton style (Amethyst Neon Tube) */
   .btn-primary {
-    width: 100%; padding: 18px 16px; font-size: 18px; border-radius: 15px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-glow));
-    box-shadow: 0 6px 22px rgba(145, 71, 255, 0.45);
-    flex-direction: column; gap: 3px;
+    width: 100%; padding: 16px 14px; border-radius: 11px; border: 1px solid rgba(237, 233, 254, 0.55);
+    font-family: "Chakra Petch", sans-serif;
+    background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 48%, #4C1D95 100%);
+    color: #FFFFFF; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 0 22px rgba(124, 58, 237, 0.55),
+      0 6px 18px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s ease, filter 0.15s ease;
   }
-  .btn-primary small { font-size: 10px; letter-spacing: 1.2px; opacity: 0.88; font-weight: 700; }
-  .btn-secondary {
-    flex: 1; padding: 12px 10px; font-size: 13px;
-    background: var(--field); color: var(--text);
-    border: 1px solid rgba(145, 71, 255, 0.35);
+  .btn-primary:active { transform: scale(0.985); filter: brightness(1.08); }
+  .btn-primary:disabled { opacity: 0.55; }
+  .btn-primary .btn-title { font-size: 18px; font-weight: 700; letter-spacing: 0.8px; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary .btn-sub { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--accent-tube); opacity: 0.9; text-transform: uppercase; }
+
+  /* Secondary GoldButton style */
+  .btn-sec {
+    flex: 1; padding: 11px 10px; border-radius: 10px;
+    font-family: "Chakra Petch", sans-serif;
+    background: linear-gradient(180deg, #131224 0%, #0A0A14 100%);
+    color: var(--text-primary);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    font-size: 12.5px; font-weight: 600; letter-spacing: 0.4px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.06);
   }
+  .btn-sec:active { transform: scale(0.98); border-color: var(--accent-bright); }
+
   .row { display: flex; gap: 8px; align-items: center; }
-  .status-bar {
+
+  /* Status Pill matching Windows statusPill */
+  .status-pill {
     display: flex; align-items: center; gap: 10px;
-    background: var(--card); border-radius: 13px; padding: 12px 14px;
-    border: 1px solid rgba(145, 71, 255, 0.3);
+    background: var(--pill-bg);
+    border: 1px solid rgba(139, 92, 246, 0.36);
+    border-radius: 10px; padding: 10px 12px;
+    box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.06), 0 0 14px rgba(124, 58, 237, 0.14);
+  }
+  @keyframes pulseDot {
+    0%, 100% { box-shadow: 0 0 6px var(--accent-mid), 0 0 0 2px rgba(124, 58, 237, 0.28); }
+    50%      { box-shadow: 0 0 14px var(--accent-tube), 0 0 0 5px rgba(124, 58, 237, 0.40); }
   }
   .dot {
-    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
-    background: var(--accent-bright); box-shadow: 0 0 8px var(--accent-bright);
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: var(--accent-tube);
+    animation: pulseDot 2.2s ease-in-out infinite;
   }
-  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-  .dot.err { background: var(--err); box-shadow: 0 0 8px var(--err); }
-  .status-text { font-size: 13px; font-weight: 500; flex: 1; line-height: 1.35; }
-  .ip-chip {
+  .dot.err { background: var(--error); animation: none; box-shadow: 0 0 8px var(--error); }
+  .status-text { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); flex: 1; line-height: 1.3; }
+  .telemetry-pill {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px; font-weight: 700; color: var(--accent-bright);
-    background: var(--field); padding: 4px 8px; border-radius: 7px;
+    font-size: 10.5px; font-weight: 700; color: var(--accent-bright);
+    background: var(--telemetry-bg);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+  }
+  .telemetry-pill.hi {
+    background: var(--telemetry-hi); color: #fff;
+    border-color: rgba(237, 233, 254, 0.65);
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+  }
+
+  /* Log console matching Windows logField */
+  .console-wrap {
+    background: var(--bg-log);
+    border: 1px solid var(--accent-rim);
+    border-radius: 10px; padding: 10px 12px;
   }
   .console {
-    background: var(--field); border-radius: 10px; padding: 10px;
-    max-height: 170px; overflow-y: auto;
+    max-height: 175px; overflow-y: auto;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px; line-height: 1.45; color: var(--text-dim);
+    font-size: 11px; line-height: 1.48; color: var(--log-text);
   }
-  .console .ok { color: var(--ok); }
-  .console .err { color: var(--err); }
+  .console .ts { color: var(--log-ts); }
+  .console .ok { color: var(--log-ok); }
+  .console .err { color: var(--error); }
   .hidden { display: none !important; }
 
-  .hero-step {
-    display: flex; align-items: flex-start; gap: 10px;
-    background: var(--field); border-radius: 12px; padding: 12px; margin-bottom: 10px;
-    border: 1px solid rgba(145,71,255,0.22); font-size: 13px; line-height: 1.45;
-  }
-  .num {
-    width: 24px; height: 24px; line-height: 24px; text-align: center;
-    border-radius: 50%; background: var(--accent); color: #fff;
-    font-size: 12px; font-weight: 800; flex-shrink: 0;
-  }
-  .icon-preview-row {
-    display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+  /* Guided setup & Icon Studio */
+  .icon-stage {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+    background: var(--bg-log); border: 1px solid var(--accent-rim);
+    border-radius: 12px; padding: 12px;
   }
   #iconCanvas {
-    width: 72px; height: 72px; border-radius: 17px;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.55); flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,0.16);
+    width: 78px; height: 78px; border-radius: 18px; flex-shrink: 0;
+    box-shadow: 0 0 18px rgba(124, 58, 237, 0.38), 0 6px 16px rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(216, 180, 254, 0.35);
   }
   .presets {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 12px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
   }
   .preset-btn {
-    border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
-    padding: 7px 3px; background: var(--field); color: var(--text-dim);
+    font-family: "Chakra Petch", sans-serif;
+    border: 1px solid var(--accent-rim); border-radius: 8px;
+    padding: 7px 3px; background: var(--bg-log); color: var(--text-secondary);
     font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
   }
-  .preset-btn.active { border-color: var(--accent-bright); color: #fff; background: rgba(145,71,255,0.22); }
-  .swatch { width: 20px; height: 20px; border-radius: 6px; margin: 0 auto 4px; border: 1px solid rgba(255,255,255,0.22); }
-  .hint { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .preset-btn.active {
+    border-color: var(--accent-tube); color: #fff;
+    background: rgba(124, 58, 237, 0.28);
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.35);
+  }
+  .swatch {
+    width: 18px; height: 18px; border-radius: 5px; margin: 0 auto 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .hero-step {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--bg-log); border: 1px solid var(--accent-dim-line);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+    font-size: 12.5px; line-height: 1.42; color: var(--text-secondary);
+  }
+  .hero-step strong { color: var(--text-primary); }
+  .num {
+    width: 22px; height: 22px; line-height: 22px; text-align: center;
+    border-radius: 6px; background: linear-gradient(180deg, var(--accent-mid), var(--accent-deep));
+    color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0;
+    border: 1px solid rgba(237, 233, 254, 0.45);
+  }
+  .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
   .subtle-link {
-    background: none; border: 0; color: var(--text-dim); font-size: 12px;
-    text-decoration: underline; cursor: pointer; padding: 6px; width: 100%; text-align: center;
+    font-family: "Chakra Petch", sans-serif;
+    background: none; border: 0; color: var(--accent-soft); font-size: 12px; font-weight: 600;
+    text-decoration: underline; cursor: pointer; padding: 4px; width: 100%; text-align: center;
   }
   details summary {
-    cursor: pointer; font-size: 12px; font-weight: 700; color: var(--text-dim);
-    padding: 6px 0; list-style: none;
+    cursor: pointer; font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px;
+    color: var(--accent-bright); padding: 6px 0; list-style: none; text-transform: uppercase;
   }
   .switch-row {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 0; font-size: 13px;
+    padding: 6px 0; font-size: 12.5px; color: var(--text-secondary);
   }
-  input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
-  input[type="color"] { width: 40px; height: 32px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; background: var(--field); padding: 2px; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+  input[type="range"] { width: 100%; accent-color: var(--accent-mid); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="header">
-    <div class="brand">
-      <h1>DROMOS VPN</h1>
-      <small id="headerSub">AUTO-DNS FULL TUNNEL</small>
+    <div class="brand-row">
+      <img class="brand-logo" src="/ios/assets/logo.png" alt="Dromos VPN" />
+      <div class="brand">
+        <h1>DROMOS VPN</h1>
+        <small id="headerSub">CLOUD RELAY • AUTO-DNS PRESERVED</small>
+      </div>
     </div>
-    <button id="btnModeSwitch" class="icon-btn" type="button">Customize / Setup</button>
+    <button id="btnModeSwitch" class="mini-btn" type="button">Setup / Icon</button>
   </div>
 
   <!-- =================================================================== -->
-  <!-- VIEW A: SIMPLE 1-TIME SAFARI INSTALLER (Shown automatically in Safari) -->
+  <!-- VIEW A: 1-TAP SAFARI INSTALLER (Auto-shown when opened in Safari)   -->
   <!-- =================================================================== -->
   <section id="view-setup">
-    <div class="card glow">
-      <span class="lbl">Install Dromos VPN on Your iPhone</span>
+    <div class="neon-card active-glow">
+      <span class="lbl">Install Dromos VPN on iPhone</span>
 
-      <div class="icon-preview-row">
+      <div class="icon-stage">
         <canvas id="iconCanvas" width="180" height="180"></canvas>
         <div style="flex: 1;">
-          <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Pick Your App Icon</div>
-          <div class="hint" style="margin-bottom: 8px;">Matches your Home Screen loadout.</div>
-          <label class="btn btn-mini" style="padding: 7px 10px; font-size: 11px;">
-            Upload Photo
-            <input id="iconFileInput" type="file" accept="image/*" style="display: none;" />
-          </label>
-          <button id="btnClearPhoto" class="btn btn-mini hidden" style="padding: 7px 10px; font-size: 11px; margin-left: 4px;" type="button">Reset</button>
+          <div style="font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px;">Home Screen Icon</div>
+          <div class="hint" style="margin-bottom: 8px;">Official Dromos prism by default—tint to match any Apple loadout or upload a photo.</div>
+          <div class="row">
+            <label class="mini-btn" style="padding: 6px 10px; font-size: 11px;">
+              Upload Photo
+              <input id="iconFileInput" type="file" accept="image/*" style="display: none;" />
+            </label>
+            <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 6px 10px; font-size: 11px;" type="button">Reset</button>
+          </div>
         </div>
       </div>
 
       <div id="presetGrid" class="presets"></div>
 
-      <button id="btnInstallProfile" class="btn btn-primary" type="button">
-        <span>Install Dromos VPN</span>
-        <small>ADDS HOME SCREEN APP + SILENT IKEv2 VPN</small>
+      <button id="btnInstallProfile" class="btn-primary" type="button">
+        <span class="btn-title">Install Dromos VPN</span>
+        <span class="btn-sub">HOME SCREEN ICON + SILENT IKEv2 MOBIKE</span>
       </button>
 
-      <div style="margin-top: 14px;">
+      <div style="margin-top: 13px;">
         <div class="hero-step">
           <div class="num">1</div>
-          <div>Tap <strong>Install Dromos VPN</strong> above, then tap <strong>Allow</strong>.</div>
+          <div>Tap <strong>Install Dromos VPN</strong> above, then tap <strong>Allow</strong> on Safari's prompt.</div>
         </div>
         <div class="hero-step">
           <div class="num">2</div>
-          <div>Open iPhone <strong>Settings → Profile Downloaded → Install</strong>. Your custom Dromos app icon appears on your Home Screen.</div>
+          <div>Open <strong>Settings → Profile Downloaded → Install</strong>. Your Dromos icon appears right on your Home Screen.</div>
         </div>
         <div class="hero-step" style="margin-bottom: 0;">
           <div class="num">3</div>
           <div>
             In Apple <strong>Shortcuts</strong>, add 1 action: <strong>Set VPN → Toggle → Dromos VPN</strong> and name it <strong>Dromos VPN</strong>.
-            <div style="margin-top: 8px;">
-              <button id="btnOpenShortcuts" class="btn btn-mini" style="padding: 7px 12px; font-size: 12px;" type="button">Open Shortcuts App</button>
+            <div style="margin-top: 7px;">
+              <button id="btnOpenShortcuts" class="mini-btn" style="padding: 6px 11px; font-size: 11px;" type="button">Open Shortcuts App</button>
             </div>
           </div>
         </div>
       </div>
 
-      <details style="margin-top: 12px;">
-        <summary>Advanced Options (Name, Colors, Relay, Home Wi-Fi) ▾</summary>
+      <details style="margin-top: 10px;">
+        <summary>Customize &amp; Advanced (Hue, Name, Relay, Wi-Fi) ▾</summary>
         <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
+          <div>
+            <span class="lbl" style="font-size: 10px;">Custom Icon Hue Shift (<span id="hueVal">0</span>°)</span>
+            <input id="hueSlider" type="range" min="0" max="360" value="0" />
+          </div>
           <div>
             <span class="lbl" style="font-size: 10px;">Home Screen App Name</span>
             <input id="appLabelInput" class="text-input" type="text" maxlength="20" value="Dromos VPN" />
           </div>
-          <div class="row" style="justify-content: space-between;">
-            <div class="row"><input id="bgColorPicker" type="color" value="#0d0821" /><span class="hint">Bg</span></div>
-            <div class="row"><input id="accentColorPicker" type="color" value="#9b5cff" /><span class="hint">Glow</span></div>
-            <button id="btnUpdateIconOnly" class="btn btn-mini" style="padding: 7px 10px; font-size: 11px;" type="button">Update Icon Only</button>
-          </div>
+          <button id="btnUpdateIconOnly" class="mini-btn" style="padding: 9px; width: 100%;" type="button">Update Home Screen Icon Only (Keep VPN)</button>
           <div>
             <span class="lbl" style="font-size: 10px;">Server / Relay Address (Auto-Filled)</span>
             <input id="relayHostInput" class="text-input" type="text" placeholder="Auto-detected from Home PC" />
@@ -261,41 +412,41 @@
       </details>
     </div>
 
-    <button id="btnGoToApp" class="subtle-link" type="button">Already installed? Open Connect screen →</button>
+    <button id="btnGoToApp" class="subtle-link" type="button">Already installed? Open Tunnel Controls →</button>
   </section>
 
   <!-- =================================================================== -->
-  <!-- VIEW B: CLEAN EVERYDAY APP (Shown automatically from Home Screen)   -->
+  <!-- VIEW B: EVERYDAY DROMOS APP (Matches Windows Remote Client Screen)  -->
   <!-- =================================================================== -->
   <section id="view-app" class="hidden">
-    <div class="card glow">
-      <span class="lbl">Home PC 6-Digit Code</span>
-      <div class="code-row">
+    <div class="neon-card active-glow">
+      <span class="lbl">Enter Home PC 6-Digit Code</span>
+      <div class="code-well">
         <input id="codeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
-        <button id="btnPaste" class="btn btn-mini" type="button">Paste</button>
+        <button id="btnPaste" class="mini-btn" style="padding: 8px 12px;" type="button">Paste</button>
       </div>
 
-      <button id="btnConnect" class="btn btn-primary" type="button">
-        <span>Connect / Disconnect</span>
-        <small>TAP TO TOGGLE FULL TUNNEL</small>
+      <button id="btnConnect" class="btn-primary" type="button">
+        <span class="btn-title">Connect / Disconnect</span>
+        <span class="btn-sub">START OR STOP REMOTE TUNNEL</span>
       </button>
 
       <div class="row" style="margin-top: 10px;">
-        <button id="btnCheckIP" class="btn btn-secondary" type="button">Check Public IP</button>
-        <button id="btnToggleLog" class="btn btn-secondary" type="button">Live Log ▾</button>
+        <button id="btnCheckIP" class="btn-sec" type="button">Check My Public IP</button>
+        <button id="btnToggleLog" class="btn-sec" type="button">Live Tunnel ▾</button>
       </div>
     </div>
 
-    <div class="status-bar" style="margin-top: 12px;">
+    <div class="status-pill" style="margin-top: 12px;">
       <div id="statusDot" class="dot"></div>
-      <div id="statusText" class="status-text">Ready • Tap Connect to toggle Dromos VPN</div>
-      <div id="ipChip" class="ip-chip hidden"></div>
+      <div id="statusText" class="status-text">Remote Client Ready (10.7.0.3) • Tap Connect</div>
+      <div id="ipChip" class="telemetry-pill hi hidden"></div>
     </div>
 
-    <div id="logCard" class="card hidden" style="margin-top: 12px;">
-      <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
-        <span class="lbl" style="margin: 0;">Live Tunnel Console</span>
-        <button id="btnClearLog" class="btn btn-mini" style="padding: 4px 10px; font-size: 11px;" type="button">Clear</button>
+    <div id="logCard" class="console-wrap hidden" style="margin-top: 12px;">
+      <div class="row" style="justify-content: space-between; margin-bottom: 7px;">
+        <span class="lbl" style="margin: 0; font-size: 10px;">Live Tunnel Console</span>
+        <button id="btnClearLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">Clear</button>
       </div>
       <div id="consoleLog" class="console"></div>
     </div>
@@ -304,7 +455,7 @@
 
 <script>
 (() => {
-  const STORE_KEY = "dromos_ios_state_v2";
+  const STORE_KEY = "dromos_ios_state_v3";
   const DEFAULT_PSK = "DromosVPN-Universal-IKEv2-PSK-v1";
   const NTFY_RELAYS = [
     "https://ntfy.sh",
@@ -313,15 +464,16 @@
     "https://ntfy.hostux.net"
   ];
 
+  // Filter presets applied directly to the official Dromos Delta-prism logo.png
   const ICON_PRESETS = [
-    { id: "neon",     name: "Neon",    bg: "#0d0821", accent: "#a855f7", style: "neon" },
-    { id: "glass",    name: "Glass",   bg: "#e6ecf5", accent: "#1e293b", style: "glass" },
-    { id: "obsidian", name: "Dark",    bg: "#101116", accent: "#e2e8f0", style: "minimal" },
-    { id: "cyan",     name: "Cyan",    bg: "#051424", accent: "#22d3ee", style: "neon" },
-    { id: "emerald",  name: "Green",   bg: "#061a12", accent: "#34d399", style: "neon" },
-    { id: "crimson",  name: "Red",     bg: "#1d070e", accent: "#fb7185", style: "neon" },
-    { id: "gold",     name: "Gold",    bg: "#1c1305", accent: "#fbbf24", style: "neon" },
-    { id: "mono",     name: "White",   bg: "#ffffff", accent: "#111827", style: "minimal" }
+    { id: "original", name: "Dromos",   swatch: "linear-gradient(135deg,#0B081A,#7C3AED)", filter: "none", hue: 0 },
+    { id: "glass",    name: "Glass",    swatch: "linear-gradient(135deg,#E2E8F0,#94A3B8)", filter: "grayscale(1) brightness(1.45) contrast(1.08)", hue: 0 },
+    { id: "obsidian", name: "Obsidian", swatch: "linear-gradient(135deg,#111116,#4B5563)", filter: "grayscale(1) contrast(1.18) brightness(0.95)", hue: 0 },
+    { id: "cyan",     name: "Cyan",     swatch: "linear-gradient(135deg,#061826,#22D3EE)", filter: "hue-rotate(-88deg) saturate(1.25)", hue: 272 },
+    { id: "emerald",  name: "Emerald",  swatch: "linear-gradient(135deg,#061C12,#34D399)", filter: "hue-rotate(-145deg) saturate(1.25)", hue: 215 },
+    { id: "crimson",  name: "Crimson",  swatch: "linear-gradient(135deg,#200610,#FB7185)", filter: "hue-rotate(85deg) saturate(1.3)", hue: 85 },
+    { id: "gold",     name: "Gold",     swatch: "linear-gradient(135deg,#1E1405,#FBBF24)", filter: "hue-rotate(138deg) saturate(1.35) brightness(1.05)", hue: 138 },
+    { id: "rose",     name: "Ultrapink",swatch: "linear-gradient(135deg,#220820,#F472B6)", filter: "hue-rotate(48deg) saturate(1.3)", hue: 48 }
   ];
 
   const autoCfg = window.DROMOS_AUTO || {};
@@ -334,13 +486,15 @@
     onDemand: true,
     homeWifi: "",
     appLabel: "Dromos VPN",
-    iconPreset: "neon",
-    iconBg: "#0d0821",
-    iconAccent: "#a855f7",
+    iconPreset: "original",
+    iconHue: 0,
     iconCustomDataUrl: ""
   };
 
   let state = loadState();
+  const officialLogo = new Image();
+  officialLogo.crossOrigin = "anonymous";
+  let logoLoaded = false;
 
   function loadState() {
     let s = { ...defaultState };
@@ -376,8 +530,8 @@
   const chkOnDemand = $("chkOnDemand");
   const homeWifiInput = $("homeWifiInput");
   const appLabelInput = $("appLabelInput");
-  const bgColorPicker = $("bgColorPicker");
-  const accentColorPicker = $("accentColorPicker");
+  const hueSlider = $("hueSlider");
+  const hueVal = $("hueVal");
   const iconCanvas = $("iconCanvas");
   const consoleLog = $("consoleLog");
   const statusDot = $("statusDot");
@@ -389,8 +543,8 @@
   function renderMode() {
     viewSetup.classList.toggle("hidden", !showingSetup);
     viewApp.classList.toggle("hidden", showingSetup);
-    btnModeSwitch.textContent = showingSetup ? "Open Tunnel" : "Setup / Icon";
-    $("headerSub").textContent = showingSetup ? "1-MINUTE IPHONE SETUP" : "AUTO-DNS FULL TUNNEL • IKEv2";
+    btnModeSwitch.textContent = showingSetup ? "Tunnel" : "Setup / Icon";
+    $("headerSub").textContent = showingSetup ? "1-MINUTE IPHONE SETUP" : "CLOUD RELAY • AUTO-DNS PRESERVED";
     if (showingSetup) drawIcon();
   }
 
@@ -400,38 +554,42 @@
   $("btnToggleLog").addEventListener("click", () => {
     const lc = $("logCard");
     lc.classList.toggle("hidden");
-    $("btnToggleLog").textContent = lc.classList.contains("hidden") ? "Live Log ▾" : "Live Log ▴";
+    $("btnToggleLog").textContent = lc.classList.contains("hidden") ? "Live Tunnel ▾" : "Live Tunnel ▴";
   });
 
   function logLine(msg, cls = "") {
     const t = new Date().toTimeString().slice(0, 8);
     const div = document.createElement("div");
-    if (cls) div.className = cls;
-    div.textContent = `${t} ${msg}`;
+    const tsSpan = document.createElement("span");
+    tsSpan.className = "ts";
+    tsSpan.textContent = t + " ";
+    const bodySpan = document.createElement("span");
+    if (cls) bodySpan.className = cls;
+    bodySpan.textContent = msg;
+    div.appendChild(tsSpan);
+    div.appendChild(bodySpan);
     consoleLog.appendChild(div);
     consoleLog.scrollTop = consoleLog.scrollHeight;
   }
-  function setStatus(msg, kind = "") {
+  function setStatus(msg, isErr = false) {
     statusText.textContent = msg;
-    statusDot.className = "dot" + (kind ? " " + kind : "");
+    statusText.style.color = isErr ? "var(--error)" : "var(--text-primary)";
+    statusDot.className = isErr ? "dot err" : "dot";
   }
 
-  // Hydrate fields
   codeInput.value = state.code;
   relayHostInput.value = state.relayHost;
   shortcutNameInput.value = state.shortcutName;
   chkOnDemand.checked = !!state.onDemand;
   homeWifiInput.value = state.homeWifi;
   appLabelInput.value = state.appLabel;
-  bgColorPicker.value = state.iconBg;
-  accentColorPicker.value = state.iconAccent;
+  hueSlider.value = state.iconHue || 0;
+  hueVal.textContent = state.iconHue || 0;
   if (state.iconCustomDataUrl) $("btnClearPhoto").classList.remove("hidden");
 
   codeInput.addEventListener("input", () => {
     const clean = codeInput.value.replace(/\D/g, "").slice(0, 6);
-    codeInput.value = clean;
-    state.code = clean;
-    saveState();
+    codeInput.value = clean; state.code = clean; saveState();
   });
   relayHostInput.addEventListener("input", () => { state.relayHost = relayHostInput.value.trim(); saveState(); });
   shortcutNameInput.addEventListener("input", () => { state.shortcutName = shortcutNameInput.value.trim() || "Dromos VPN"; saveState(); });
@@ -448,7 +606,10 @@
   });
   $("btnClearLog").addEventListener("click", () => { consoleLog.innerHTML = ""; });
 
-  // Icon Studio
+  // Icon Studio using the real official logo.png
+  officialLogo.onload = () => { logoLoaded = true; drawIcon(); };
+  officialLogo.src = "/ios/assets/logo.png";
+
   function buildPresetGrid() {
     const grid = $("presetGrid");
     grid.innerHTML = "";
@@ -456,15 +617,14 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "preset-btn" + (state.iconPreset === p.id && !state.iconCustomDataUrl ? " active" : "");
-      btn.innerHTML = `<div class="swatch" style="background: linear-gradient(135deg, ${p.bg}, ${p.accent});"></div>${p.name}`;
+      btn.innerHTML = `<div class="swatch" style="background:${p.swatch};"></div>${p.name}`;
       btn.addEventListener("click", () => {
         state.iconPreset = p.id;
-        state.iconBg = p.bg;
-        state.iconAccent = p.accent;
+        state.iconHue = p.hue;
         state.iconCustomDataUrl = "";
+        hueSlider.value = p.hue;
+        hueVal.textContent = p.hue;
         $("btnClearPhoto").classList.add("hidden");
-        bgColorPicker.value = p.bg;
-        accentColorPicker.value = p.accent;
         saveState();
         buildPresetGrid();
         drawIcon();
@@ -473,8 +633,16 @@
     });
   }
 
-  bgColorPicker.addEventListener("input", () => { state.iconBg = bgColorPicker.value; state.iconPreset = "custom"; saveState(); buildPresetGrid(); drawIcon(); });
-  accentColorPicker.addEventListener("input", () => { state.iconAccent = accentColorPicker.value; state.iconPreset = "custom"; saveState(); buildPresetGrid(); drawIcon(); });
+  hueSlider.addEventListener("input", () => {
+    state.iconHue = parseInt(hueSlider.value, 10) || 0;
+    state.iconPreset = "hue";
+    state.iconCustomDataUrl = "";
+    hueVal.textContent = state.iconHue;
+    $("btnClearPhoto").classList.add("hidden");
+    saveState();
+    buildPresetGrid();
+    drawIcon();
+  });
 
   $("iconFileInput").addEventListener("change", (ev) => {
     const file = ev.target.files && ev.target.files[0];
@@ -501,6 +669,9 @@
 
   $("btnClearPhoto").addEventListener("click", () => {
     state.iconCustomDataUrl = "";
+    state.iconPreset = "original";
+    state.iconHue = 0;
+    hueSlider.value = 0; hueVal.textContent = 0;
     $("btnClearPhoto").classList.add("hidden");
     saveState();
     buildPresetGrid();
@@ -510,45 +681,32 @@
   function drawIcon() {
     const ctx = iconCanvas.getContext("2d");
     const w = 180, h = 180;
-    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.filter = "none";
+    ctx.fillStyle = "#06060B";
+    ctx.fillRect(0, 0, w, h);
+
     if (state.iconCustomDataUrl) {
       const img = new Image();
-      img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+      img.onload = () => { ctx.filter = "none"; ctx.drawImage(img, 0, 0, w, h); };
       img.src = state.iconCustomDataUrl;
+      ctx.restore();
       return;
     }
-    const preset = ICON_PRESETS.find(p => p.id === state.iconPreset) || ICON_PRESETS[0];
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, state.iconBg);
-    grad.addColorStop(1, preset.style === "glass" ? "#cbd5e1" : "#05050a");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
 
-    const rad = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 95);
-    rad.addColorStop(0, state.iconAccent + "55");
-    rad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = rad;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.save();
-    ctx.translate(w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(0, -52); ctx.lineTo(44, -32); ctx.lineTo(44, 6);
-    ctx.bezierCurveTo(44, 34, 18, 52, 0, 58);
-    ctx.bezierCurveTo(-18, 52, -44, 34, -44, 6);
-    ctx.lineTo(-44, -32); ctx.closePath();
-    ctx.shadowColor = state.iconAccent;
-    ctx.shadowBlur = preset.style === "neon" ? 22 : 6;
-    ctx.strokeStyle = state.iconAccent;
-    ctx.lineWidth = 7;
-    ctx.stroke();
-
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = state.iconAccent;
-    ctx.beginPath();
-    ctx.moveTo(6, -26); ctx.lineTo(-16, 4); ctx.lineTo(0, 4);
-    ctx.lineTo(-6, 30); ctx.lineTo(18, -2); ctx.lineTo(2, -2); ctx.closePath();
-    ctx.fill();
+    if (logoLoaded) {
+      // Crop slightly inside logo.png's outer transparent shadow margin so the iOS icon is full-bleed
+      const pad = Math.round(officialLogo.width * 0.085);
+      const sw = officialLogo.width - pad * 2;
+      const sh = officialLogo.height - pad * 2;
+      if (state.iconPreset === "hue") {
+        ctx.filter = `hue-rotate(${state.iconHue}deg) saturate(1.15)`;
+      } else {
+        const preset = ICON_PRESETS.find(p => p.id === state.iconPreset) || ICON_PRESETS[0];
+        ctx.filter = preset.filter || "none";
+      }
+      ctx.drawImage(officialLogo, pad, pad, sw, sh, 0, 0, w, h);
+    }
     ctx.restore();
   }
 
@@ -639,10 +797,9 @@
     if (!resp.ok) throw new Error(`Relay knock failed (${resp.status})`);
   }
 
-  // Connect / Toggle
   $("btnConnect").addEventListener("click", async () => {
     const code = (state.code || "").trim();
-    if (code.length !== 6) { setStatus("Enter your Home PC's 6-digit code.", "err"); codeInput.focus(); return; }
+    if (code.length !== 6) { setStatus("Enter your Home PC's 6-digit code.", true); codeInput.focus(); return; }
     const host = (state.relayHost || "").trim();
     const isDirectIP = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
 
@@ -653,14 +810,14 @@
         const res = await resolveCodeToFingerprint(code);
         if (!res) throw new Error(`No online Home PC found for [${code}].`);
         await sendRelayKnock(host, code, res.fingerprint);
-        logLine(`[Relay] Authorized! Toggling native iOS VPN...`, "ok");
+        logLine("[Relay] Authorized! Triggering native iOS IKEv2 VPN...", "ok");
       } else {
-        logLine(`[Direct] Toggling native iOS VPN (${host || "local"})...`, "ok");
+        logLine(`[Direct] Triggering native iOS IKEv2 VPN (${host || "local"})...`, "ok");
       }
-      setStatus("Toggling Dromos VPN...", "ok");
+      setStatus("Toggling Dromos VPN...");
       window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(state.shortcutName || "Dromos VPN")}`;
     } catch (e) {
-      setStatus(e.message || "Connection failed.", "err");
+      setStatus(e.message || "Connection failed.", true);
       logLine(`[Error] ${e.message || e}`, "err");
     } finally {
       $("btnConnect").disabled = false;
@@ -676,13 +833,13 @@
           const ip = (await r.text()).trim();
           if (ip) {
             ipChip.textContent = ip; ipChip.classList.remove("hidden");
-            logLine(`[IP Check] Public IP: ${ip}`, "ok");
+            logLine(`[IP Check] Current Public Internet IP: ${ip}`, "ok");
             return;
           }
         }
       } catch {}
     }
-    logLine("[IP Check] Could not reach IP service.", "err");
+    logLine("[IP Check] Could not reach IP verification service.", "err");
   });
 
   // .mobileconfig generation
@@ -798,7 +955,7 @@
 
   $("btnInstallProfile").addEventListener("click", () => {
     const host = (state.relayHost || "").trim();
-    if (!host) { alert("Open Advanced Options and enter your Server / Relay Address first."); return; }
+    if (!host) { alert("Open Customize & Advanced and enter your Server / Relay Address first."); return; }
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -837,7 +994,7 @@
 
   buildPresetGrid();
   renderMode();
-  logLine("[Dromos iOS Ready] Persistent code + Auto-DNS IKEv2 MOBIKE active.");
+  logLine("[Dromos VPN Ready] Static 6-Digit Code + Native IKEv2 MOBIKE active.");
 })();
 </script>
 </body>
