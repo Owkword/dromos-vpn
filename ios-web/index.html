@@ -1103,17 +1103,18 @@
 
       resolvedHomeInfo = info;
       if (info) {
-        const detectedHost = (info.relay || info.lanIP || "").trim();
+        const detectedHost = (info.relay || info.publicIP || info.lanIP || "").trim();
         if (detectedHost && (!state.relayHost || /^\d{1,3}(\.\d{1,3}){3}$/.test(state.relayHost))) {
           state.relayHost = detectedHost;
           relayHostInput.value = detectedHost;
           saveState();
         }
         const ready = !!(info.ikeDirectReady || info.ikeRelayReady);
+        const modeTag = info.relay ? "Relay" : (info.publicIP ? "UPnP 5G/Away" : "Home Wi-Fi");
         if (ready && (state.relayHost || detectedHost)) {
-          setSetupBadge(`Home PC [${code}] Online & Ready (${state.relayHost || detectedHost})`, "ok");
+          setSetupBadge(`Home PC [${code}] Online & Ready • ${modeTag} (${state.relayHost || detectedHost})`, "ok");
         } else if (!ready) {
-          setSetupBadge(`Home PC [${code}] found, but UDP 500/4500 is blocked on that PC. Check Live Tunnel on your Home PC (or set a Relay) before connecting.`, "warn");
+          setSetupBadge(`Home PC [${code}] found, but UDP 500/4500 is blocked on that PC. Update Home PC to v1.0.5+.`, "warn");
         } else {
           setSetupBadge(`Home PC [${code}] Online. Set Server / Relay Address in Advanced if needed.`, "ok");
         }

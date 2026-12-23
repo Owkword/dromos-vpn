@@ -136,6 +136,13 @@ type ikePayload struct {
 	data  []byte
 }
 
+type winDivertPeerMeta struct {
+	valid    bool
+	localIP  [4]byte
+	ifIdx    uint32
+	subIfIdx uint32
+}
+
 type ikeSession struct {
 	mu sync.Mutex
 
@@ -166,11 +173,12 @@ type ikeSession struct {
 	espSaltOut [4]byte
 	espSeqOut uint32
 
-	// Routing reply info: either direct UDP or via blind relay (clientID > 0)
+	// Routing reply info: either direct UDP/WinDivert or via blind relay (clientID > 0)
 	viaRelay    bool
 	clientID    uint32
 	peerPort    uint16
 	peerAddr    *net.UDPAddr
+	wdMeta      winDivertPeerMeta
 	lastSeen    time.Time
 	established bool
 	rxPackets   uint64
@@ -190,6 +198,7 @@ type ikeResponder struct {
 	relayConn  *net.UDPConn
 	direct500  *net.UDPConn
 	direct4500 *net.UDPConn
+	wd         *winDivertBridge
 
 	mu        sync.RWMutex
 	byIKESPI  map[uint64]*ikeSession
@@ -214,34 +223,57 @@ func startIKEv2Server(ctx context.Context, code, fingerprint, relayHostPort stri
 		byESPSPI: make(map[uint32]*ikeSession),
 	}
 
-	// Direct local UDP 500 & 4500 listeners (for LAN testing or UPnP/port-forwarded hosts)
-	if c500, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 500}); err == nil {
-		r.direct500 = c500
-		ikeDirect500Ready.Store(true)
-		go func() {
-			<-ctx.Done()
-			ikeDirect500Ready.Store(false)
-			_ = c500.Close()
-		}()
-		go r.serveDirectUDP(500, c500)
-	} else {
-		owner := diagnoseBusyUDPPort(500)
-		log.Printf("[iOS/IKEv2] Notice: local UDP 500 busy%s (%v) - stop that service/app for direct LAN test, or use blind UDP-4500 relay.", owner, err)
+	// On Windows, prefer signed WinDivert WFP capture on UDP 500/4500 so inbound ESP packets
+	// are NEVER swallowed by Windows tcpip.sys IPsec and IKEEXT doesn't need to be disabled.
+	if runtime.GOOS == "windows" {
+		if wb, err := startWinDivertIKE(ctx, r); err == nil && wb != nil {
+			r.wd = wb
+			ikeDirect500Ready.Store(true)
+			ikeDirect4500Ready.Store(true)
+			go func() {
+				<-ctx.Done()
+				ikeDirect500Ready.Store(false)
+				ikeDirect4500Ready.Store(false)
+			}()
+			log.Printf("[iOS/IKEv2] Native IKEv2/ESP responder active via WinDivert WFP on UDP 500/4500 (virtual client 10.7.0.3)")
+		} else if err != nil {
+			log.Printf("[iOS/IKEv2] WinDivert unavailable (%v); falling back to standard UDP 500/4500 sockets.", err)
+		}
 	}
-	if c4500, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 4500}); err == nil {
-		r.direct4500 = c4500
-		ikeDirect4500Ready.Store(true)
-		go func() {
-			<-ctx.Done()
-			ikeDirect4500Ready.Store(false)
-			_ = c4500.Close()
-		}()
-		go r.serveDirectUDP(4500, c4500)
-		log.Printf("[iOS/IKEv2] Native IKEv2/ESP responder active on UDP 500/4500 (virtual client 10.7.0.3)")
-	} else {
-		owner := diagnoseBusyUDPPort(4500)
-		log.Printf("[iOS/IKEv2] Notice: local UDP 4500 busy%s (%v) - stop that service/app for direct LAN test, or use blind UDP-4500 relay.", owner, err)
+
+	if r.wd == nil {
+		// Direct local UDP 500 & 4500 listeners (Linux / macOS / fallback)
+		if c500, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 500}); err == nil {
+			r.direct500 = c500
+			ikeDirect500Ready.Store(true)
+			go func() {
+				<-ctx.Done()
+				ikeDirect500Ready.Store(false)
+				_ = c500.Close()
+			}()
+			go r.serveDirectUDP(500, c500)
+		} else {
+			owner := diagnoseBusyUDPPort(500)
+			log.Printf("[iOS/IKEv2] Notice: local UDP 500 busy%s (%v) - stop that service/app for direct LAN test, or use blind UDP-4500 relay.", owner, err)
+		}
+		if c4500, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 4500}); err == nil {
+			r.direct4500 = c4500
+			ikeDirect4500Ready.Store(true)
+			go func() {
+				<-ctx.Done()
+				ikeDirect4500Ready.Store(false)
+				_ = c4500.Close()
+			}()
+			go r.serveDirectUDP(4500, c4500)
+			log.Printf("[iOS/IKEv2] Native IKEv2/ESP responder active on UDP 500/4500 (virtual client 10.7.0.3)")
+		} else {
+			owner := diagnoseBusyUDPPort(4500)
+			log.Printf("[iOS/IKEv2] Notice: local UDP 4500 busy%s (%v) - stop that service/app for direct LAN test, or use blind UDP-4500 relay.", owner, err)
+		}
 	}
+
+	// Best-effort automatic UPnP port mapping (UDP 500 & 4500) so 5G/away Wi-Fi works with zero cloud server
+	go startUPnPPortMapper(ctx)
 
 	// Optional outbound registration to stateless blind UDP-4500 relay (works behind CGNAT/Double-NAT)
 	relayHostPort = strings.TrimSpace(relayHostPort)
@@ -351,6 +383,9 @@ func (r *ikeResponder) sendRawReply(sess *ikeSession, port uint16, payload []byt
 		_, err := rc.WriteToUDP(wrapped, ra)
 		return err
 	}
+	if r.wd != nil && sess.wdMeta.valid && sess.peerAddr != nil {
+		return r.wd.SendUDP(sess.wdMeta, port, sess.peerAddr, payload)
+	}
 	if port == 500 && r.direct500 != nil && sess.peerAddr != nil {
 		_, err := r.direct500.WriteToUDP(payload, sess.peerAddr)
 		return err
@@ -378,6 +413,10 @@ func (r *ikeResponder) registerESPSPIWithRelay(clientID, espSPI uint32) {
 }
 
 func (r *ikeResponder) handlePacket(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, data []byte) {
+	r.handlePacketWithMeta(viaRelay, clientID, port, src, data, winDivertPeerMeta{})
+}
+
+func (r *ikeResponder) handlePacketWithMeta(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, data []byte, meta winDivertPeerMeta) {
 	if len(data) == 1 && data[0] == 0xff {
 		// NAT-T keepalive
 		return
@@ -389,7 +428,7 @@ func (r *ikeResponder) handlePacket(viaRelay bool, clientID uint32, port uint16,
 			return
 		}
 		if binary.BigEndian.Uint32(data[0:4]) != 0 {
-			r.handleESPInbound(viaRelay, clientID, src, data)
+			r.handleESPInbound(viaRelay, clientID, src, data, meta)
 			return
 		}
 		data = data[4:]
@@ -413,15 +452,15 @@ func (r *ikeResponder) handlePacket(viaRelay bool, clientID uint32, port uint16,
 
 	switch exType {
 	case ikeExInit:
-		r.handleIKESAInit(viaRelay, clientID, port, src, spiI, msgID, data)
+		r.handleIKESAInit(viaRelay, clientID, port, src, spiI, msgID, data, meta)
 	case ikeExAuth:
-		r.handleIKEAuth(viaRelay, clientID, port, src, spiI, msgID, data)
+		r.handleIKEAuth(viaRelay, clientID, port, src, spiI, msgID, data, meta)
 	case ikeExInformational:
-		r.handleIKEInformational(viaRelay, clientID, port, src, spiI, msgID, data)
+		r.handleIKEInformational(viaRelay, clientID, port, src, spiI, msgID, data, meta)
 	}
 }
 
-func (r *ikeResponder) handleIKESAInit(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, spiI uint64, msgID uint32, raw []byte) {
+func (r *ikeResponder) handleIKESAInit(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, spiI uint64, msgID uint32, raw []byte, meta winDivertPeerMeta) {
 	payloads, err := parseIKEPayloads(raw[16], raw[28:])
 	if err != nil {
 		return
@@ -508,6 +547,7 @@ func (r *ikeResponder) handleIKESAInit(viaRelay bool, clientID uint32, port uint
 		clientID: clientID,
 		peerPort: port,
 		peerAddr: cloneNetUDPAddr(src),
+		wdMeta:   meta,
 		lastSeen: time.Now(),
 	}
 	copy(sess.saltEi[:], keyMat[64:68])
@@ -563,7 +603,7 @@ func (r *ikeResponder) handleIKESAInit(viaRelay bool, clientID uint32, port uint
 	_ = r.sendRawReply(sess, port, wire)
 }
 
-func (r *ikeResponder) handleIKEAuth(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, spiI uint64, msgID uint32, raw []byte) {
+func (r *ikeResponder) handleIKEAuth(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, spiI uint64, msgID uint32, raw []byte, meta winDivertPeerMeta) {
 	r.mu.RLock()
 	sess := r.byIKESPI[spiI]
 	r.mu.RUnlock()
@@ -652,6 +692,9 @@ func (r *ikeResponder) handleIKEAuth(viaRelay bool, clientID uint32, port uint16
 	sess.clientID = clientID
 	sess.peerPort = port
 	sess.peerAddr = cloneNetUDPAddr(src)
+	if meta.valid {
+		sess.wdMeta = meta
+	}
 	sess.lastSeen = time.Now()
 	sess.established = true
 
@@ -708,7 +751,7 @@ func (r *ikeResponder) handleIKEAuth(viaRelay bool, clientID uint32, port uint16
 		port, sess.peerAddr, ourESPSPI, clientESPSPI)
 }
 
-func (r *ikeResponder) handleIKEInformational(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, spiI uint64, msgID uint32, raw []byte) {
+func (r *ikeResponder) handleIKEInformational(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, spiI uint64, msgID uint32, raw []byte, meta winDivertPeerMeta) {
 	r.mu.RLock()
 	sess := r.byIKESPI[spiI]
 	r.mu.RUnlock()
@@ -729,6 +772,9 @@ func (r *ikeResponder) handleIKEInformational(viaRelay bool, clientID uint32, po
 	sess.clientID = clientID
 	sess.peerPort = port
 	sess.peerAddr = cloneNetUDPAddr(src)
+	if meta.valid {
+		sess.wdMeta = meta
+	}
 	sess.lastSeen = time.Now()
 
 	var respPayloads []ikePayload
@@ -768,7 +814,7 @@ func (r *ikeResponder) handleIKEInformational(viaRelay bool, clientID uint32, po
 	}
 }
 
-func (r *ikeResponder) handleESPInbound(viaRelay bool, clientID uint32, src *net.UDPAddr, esp []byte) {
+func (r *ikeResponder) handleESPInbound(viaRelay bool, clientID uint32, src *net.UDPAddr, esp []byte, meta winDivertPeerMeta) {
 	// Minimum ESP AES-GCM-16: 4B SPI + 4B Seq + 8B IV + 16B Tag = 32 bytes
 	if len(esp) < 32 {
 		return
@@ -801,6 +847,9 @@ func (r *ikeResponder) handleESPInbound(viaRelay bool, clientID uint32, src *net
 	sess.clientID = clientID
 	sess.peerPort = 4500
 	sess.peerAddr = cloneNetUDPAddr(src)
+	if meta.valid {
+		sess.wdMeta = meta
+	}
 	sess.lastSeen = time.Now()
 	sess.mu.Unlock()
 

@@ -359,12 +359,14 @@ func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, activeCode, ios
 		resp := struct {
 			Code           string `json:"code"`
 			LANIP          string `json:"lanIP"`
+			PublicIP       string `json:"publicIP"`
 			Relay          string `json:"relay"`
 			IKEDirectReady bool   `json:"ikeDirectReady"`
 			IKERelayReady  bool   `json:"ikeRelayReady"`
 		}{
 			Code:           activeCode,
 			LANIP:          lanIP,
+			PublicIP:       getUPnPPublicIP(),
 			Relay:          iosRelay,
 			IKEDirectReady: isIKEDirectReady(),
 			IKERelayReady:  ikeRelayReady.Load(),
