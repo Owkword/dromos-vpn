@@ -66,7 +66,7 @@
     pointer-events: none;
   }
 
-  /* Breathing ambient violet aura overlay (matches Windows GetGlowAuraOverlay + AnimTimer_Tick) */
+  /* Breathing ambient violet aura overlay — 100% GPU composited (opacity only) */
   #auraOverlay {
     position: fixed;
     inset: 0;
@@ -76,7 +76,8 @@
       radial-gradient(ellipse 95% 55% at 35% 24%, rgba(124, 58, 237, 0.34) 0%, transparent 70%),
       radial-gradient(ellipse 80% 50% at 80% 72%, rgba(139, 92, 246, 0.22) 0%, transparent 68%);
     opacity: 0.24;
-    transition: opacity 0.45s ease;
+    will-change: opacity;
+    transform: translate3d(0, 0, 0);
     animation: breathAuraIdle 3.7s ease-in-out infinite;
   }
   body.state-connecting #auraOverlay {
@@ -154,29 +155,19 @@
     width: calc(50% - 4px);
     border-radius: 999px;
     background: linear-gradient(180deg, #27184A 0%, #170E2E 100%);
-    border: 1.35px solid #D8B4FE;
+    border: 1.35px solid #EDE9FE;
     box-shadow:
-      0 0 3px rgba(237, 233, 254, 0.55),
-      0 0 8px rgba(139, 92, 246, 0.58),
-      0 0 15px rgba(124, 58, 237, 0.35),
+      0 0 3px rgba(237, 233, 254, 0.58),
+      0 0 9px rgba(139, 92, 246, 0.62),
+      0 0 15px rgba(124, 58, 237, 0.36),
       inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    transform: translateX(0%);
-    transition: transform 0.26s cubic-bezier(0.65, 0, 0.35, 1);
+    transform: translate3d(0%, 0, 0);
+    will-change: transform;
+    transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
     pointer-events: none;
-    animation: breathPill 3.2s ease-in-out infinite;
   }
   .role-segment.right .seg-thumb {
-    transform: translateX(100%);
-  }
-  @keyframes breathPill {
-    0%, 100% {
-      border-color: #C4B5FD;
-      box-shadow: 0 0 2.5px rgba(237, 233, 254, 0.42), 0 0 7px rgba(139, 92, 246, 0.48), 0 0 13px rgba(124, 58, 237, 0.28);
-    }
-    50% {
-      border-color: #EDE9FE;
-      box-shadow: 0 0 4px rgba(237, 233, 254, 0.72), 0 0 11px rgba(139, 92, 246, 0.72), 0 0 19px rgba(124, 58, 237, 0.46);
-    }
+    transform: translate3d(100%, 0, 0);
   }
   .seg-btn {
     position: relative;
@@ -207,56 +198,44 @@
   .seg-btn.active { color: #FFFFFF; }
   .seg-btn.active svg { color: #FFFFFF; }
 
-  /* Exact Windows PaintNeonCard with state-aware breathing neon tube border */
+  /* Exact Windows PaintNeonCard — GPU-composited breathing glow overlay (zero box-shadow repaints!) */
   .neon-card {
     background: linear-gradient(180deg, rgba(16, 16, 29, 0.94) 0%, rgba(9, 9, 19, 0.96) 100%);
     border-radius: 13px;
     padding: 15px;
     border: 1.3px solid rgba(167, 139, 250, 0.52);
     box-shadow:
-      0 0 4px rgba(139, 92, 246, 0.26),
-      0 0 12px rgba(124, 58, 237, 0.16),
+      0 0 6px rgba(139, 92, 246, 0.24),
+      0 0 14px rgba(124, 58, 237, 0.14),
       inset 0 1px 0 rgba(237, 233, 254, 0.08);
     position: relative;
-    transition: border-color 0.35s ease, box-shadow 0.35s ease;
-    animation: breathCardIdle 3.7s ease-in-out infinite;
+    transition: border-color 0.3s ease;
   }
-  body.state-connecting .hero-card {
-    animation: breathCardConnecting 1.1s ease-in-out infinite;
+  .hero-card::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: 13.5px;
+    border: 1.4px solid #EDE9FE;
+    box-shadow:
+      0 0 4px rgba(237, 233, 254, 0.72),
+      0 0 14px rgba(139, 92, 246, 0.75),
+      0 0 26px rgba(124, 58, 237, 0.45);
+    pointer-events: none;
+    opacity: 0.16;
+    will-change: opacity;
+    transform: translate3d(0, 0, 0);
+    animation: gpuGlowIdle 3.7s ease-in-out infinite;
   }
-  body.state-active .hero-card {
-    animation: breathCardActive 2.3s ease-in-out infinite;
+  body.state-connecting .hero-card::before {
+    animation: gpuGlowFast 1.1s ease-in-out infinite;
   }
-  @keyframes breathCardIdle {
-    0%, 100% {
-      border-color: rgba(139, 92, 246, 0.40);
-      box-shadow: 0 0 4px rgba(139, 92, 246, 0.20), 0 0 12px rgba(124, 58, 237, 0.12), inset 0 1px 0 rgba(237, 233, 254, 0.08);
-    }
-    50% {
-      border-color: rgba(196, 181, 253, 0.66);
-      box-shadow: 0 0 6px rgba(139, 92, 246, 0.36), 0 0 16px rgba(124, 58, 237, 0.22), inset 0 1px 0 rgba(237, 233, 254, 0.12);
-    }
+  body.state-active .hero-card::before {
+    animation: gpuGlowActive 2.3s ease-in-out infinite;
   }
-  @keyframes breathCardConnecting {
-    0%, 100% {
-      border-color: #C4B5FD;
-      box-shadow: 0 0 3px rgba(237, 233, 254, 0.45), 0 0 9px rgba(139, 92, 246, 0.55), 0 0 20px rgba(124, 58, 237, 0.32);
-    }
-    50% {
-      border-color: #EDE9FE;
-      box-shadow: 0 0 5px rgba(237, 233, 254, 0.85), 0 0 15px rgba(139, 92, 246, 0.85), 0 0 28px rgba(124, 58, 237, 0.52);
-    }
-  }
-  @keyframes breathCardActive {
-    0%, 100% {
-      border-color: #D8B4FE;
-      box-shadow: 0 0 3px rgba(237, 233, 254, 0.55), 0 0 10px rgba(139, 92, 246, 0.60), 0 0 22px rgba(124, 58, 237, 0.36);
-    }
-    50% {
-      border-color: #EDE9FE;
-      box-shadow: 0 0 4.5px rgba(237, 233, 254, 0.85), 0 0 14px rgba(139, 92, 246, 0.82), 0 0 28px rgba(124, 58, 237, 0.50);
-    }
-  }
+  @keyframes gpuGlowIdle   { 0%, 100% { opacity: 0.10; } 50% { opacity: 0.36; } }
+  @keyframes gpuGlowFast   { 0%, 100% { opacity: 0.42; } 50% { opacity: 0.98; } }
+  @keyframes gpuGlowActive { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
 
   .lbl {
     font-size: 10.5px;
@@ -346,13 +325,14 @@
   }
   .mini-btn:active { transform: scale(0.96); }
 
-  /* Mobile Hero Obsidian Delta-Prism Reactor Orb -> Tic-Tac Pill Morph */
+  /* Mobile Hero Obsidian Delta-Prism Reactor Orb -> Tic-Tac Pill Morph (100% GPU, zero text snap) */
   .hero-orb-stage {
+    width: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 16px 0 20px;
-    transition: padding 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+    padding: 14px 0 18px;
+    transition: padding 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
   body.log-open .hero-orb-stage {
     padding: 0;
@@ -361,42 +341,44 @@
   .orb-ring-host {
     position: relative;
     width: 244px;
+    max-width: 100%;
     height: 244px;
     border-radius: 999px;
-    transition: width 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
   body.log-open .orb-ring-host {
-    width: 100%;
+    width: var(--pill-w, 100%);
     height: 62px;
   }
 
-  /* Precision outer obsidian-amethyst halo ring */
+  /* Precision outer obsidian-amethyst halo ring — ONLY animates GPU transform + opacity */
   .orb-ring-host::before {
     content: "";
     position: absolute;
     inset: -12px;
     border-radius: 999px;
-    border: 1.2px solid rgba(139, 92, 246, 0.34);
-    box-shadow: 0 0 22px rgba(124, 58, 237, 0.24), inset 0 0 18px rgba(124, 58, 237, 0.16);
+    border: 1.25px solid rgba(167, 139, 250, 0.45);
+    box-shadow: 0 0 24px rgba(124, 58, 237, 0.32), inset 0 0 18px rgba(124, 58, 237, 0.22);
     pointer-events: none;
-    transition: inset 0.36s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.26s ease;
+    will-change: transform, opacity;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 0.22s ease;
     animation: orbRingIdle 3.7s ease-in-out infinite;
   }
   body.state-active .orb-ring-host::before {
-    border-color: rgba(216, 180, 254, 0.62);
-    box-shadow: 0 0 32px rgba(139, 92, 246, 0.58), inset 0 0 24px rgba(124, 58, 237, 0.36);
+    border-color: rgba(237, 233, 254, 0.68);
     animation: orbRingActive 2.3s ease-in-out infinite;
   }
   body.state-connecting .orb-ring-host::before {
-    border-color: rgba(237, 233, 254, 0.80);
-    animation: orbRingRipple 1.15s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+    border-color: rgba(237, 233, 254, 0.85);
+    animation: orbRingRipple 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
   }
   body.log-open .orb-ring-host::before {
-    inset: -3px;
-    opacity: 0;
+    opacity: 0 !important;
+    animation: none;
   }
 
-  /* Smooth orbital conic-arc energy sweep around the circular rim while Connecting (NO rectangle!) */
+  /* Smooth orbital conic-arc energy sweep around the circular rim while Connecting */
   .orb-ring-host::after {
     content: "";
     position: absolute;
@@ -407,183 +389,208 @@
     mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.25s ease;
+    will-change: transform, opacity;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 0.22s ease;
   }
   body.state-connecting:not(.log-open) .orb-ring-host::after {
     opacity: 1;
-    animation: orbSpinArc 0.95s linear infinite;
+    animation: orbSpinArc 0.9s linear infinite;
   }
   @keyframes orbSpinArc {
-    0%   { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+    100% { transform: translate3d(0, 0, 0) rotate(360deg); }
   }
   @keyframes orbRingIdle {
-    0%, 100% { transform: scale(0.988); opacity: 0.40; }
-    50%      { transform: scale(1.028); opacity: 0.82; }
+    0%, 100% { transform: translate3d(0, 0, 0) scale(0.988); opacity: 0.36; }
+    50%      { transform: translate3d(0, 0, 0) scale(1.03);  opacity: 0.84; }
   }
   @keyframes orbRingActive {
-    0%, 100% { transform: scale(0.992); opacity: 0.58; }
-    50%      { transform: scale(1.045); opacity: 1; }
+    0%, 100% { transform: translate3d(0, 0, 0) scale(0.992); opacity: 0.56; }
+    50%      { transform: translate3d(0, 0, 0) scale(1.045); opacity: 1; }
   }
   @keyframes orbRingRipple {
-    0%   { transform: scale(0.96); opacity: 0.95; }
-    100% { transform: scale(1.13); opacity: 0; }
+    0%   { transform: translate3d(0, 0, 0) scale(0.96); opacity: 0.95; }
+    100% { transform: translate3d(0, 0, 0) scale(1.13); opacity: 0; }
   }
 
-  /* Deep Cracked-Obsidian Reactor Orb <-> Sleek Tic-Tac Pill Button */
+  /* Deep Cracked-Obsidian Reactor Orb <-> Sleek Tic-Tac Pill Button (ZERO animated box-shadow!) */
   #btnConnect.vpn-orb {
+    position: relative;
     width: 100%;
     height: 100%;
     border-radius: 999px;
-    padding: 18px;
-    gap: 6px;
-    border: 1.5px solid rgba(167, 139, 250, 0.72);
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    border: 1.55px solid rgba(196, 181, 253, 0.85);
     background:
       radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.34) 0%, rgba(22, 12, 48, 0.95) 54%, #06050D 100%);
     box-shadow:
-      0 0 18px rgba(124, 58, 237, 0.35),
-      inset 0 0 28px rgba(124, 58, 237, 0.26),
+      0 0 20px rgba(124, 58, 237, 0.38),
+      inset 0 0 28px rgba(124, 58, 237, 0.28),
       inset 0 1px 0 rgba(237, 233, 254, 0.18);
-    transition: transform 0.12s ease, padding 0.36s cubic-bezier(0.32, 0.72, 0, 1), gap 0.36s ease, background 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease;
-    animation: orbCoreIdle 3.7s ease-in-out infinite;
+    animation: none;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.12s ease, border-color 0.28s ease;
   }
-  /* Kill rectangular ::after shimmer on the circular orb */
   #btnConnect.vpn-orb::after { display: none !important; }
+
+  /* Smooth cross-fade pill background layer so radial -> linear never pops on Frame 1 */
+  #btnConnect.vpn-orb::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #27135E 0%, #130930 100%);
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity;
+    transition: opacity 0.30s ease;
+  }
+  body.state-active #btnConnect.vpn-orb::before {
+    background: linear-gradient(180deg, #1E1148 0%, #0F0826 100%);
+  }
+  body.log-open #btnConnect.vpn-orb::before {
+    opacity: 1;
+  }
 
   body.state-active #btnConnect.vpn-orb {
     border-color: #EDE9FE;
     background:
-      radial-gradient(circle at 50% 42%, rgba(139, 92, 246, 0.52) 0%, rgba(36, 16, 86, 0.96) 50%, #090517 100%);
-    animation: orbCoreActive 2.3s ease-in-out infinite;
+      radial-gradient(circle at 50% 42%, rgba(139, 92, 246, 0.55) 0%, rgba(36, 16, 86, 0.96) 50%, #090517 100%);
+    box-shadow:
+      0 0 4px rgba(237, 233, 254, 0.80),
+      0 0 28px rgba(139, 92, 246, 0.78),
+      inset 0 0 40px rgba(139, 92, 246, 0.45);
   }
   body.state-connecting #btnConnect.vpn-orb {
-    border-color: #D8B4FE;
+    border-color: #EDE9FE;
     background:
       radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.46) 0%, rgba(24, 12, 56, 0.96) 54%, #070512 100%);
-    animation: orbCoreActive 1.1s ease-in-out infinite;
-  }
-  @keyframes orbCoreIdle {
-    0%, 100% {
-      border-color: rgba(139, 92, 246, 0.62);
-      box-shadow: 0 0 14px rgba(124, 58, 237, 0.28), inset 0 0 24px rgba(124, 58, 237, 0.20), inset 0 1px 0 rgba(237, 233, 254, 0.14);
-    }
-    50% {
-      border-color: rgba(216, 180, 254, 0.88);
-      box-shadow: 0 0 24px rgba(139, 92, 246, 0.50), inset 0 0 34px rgba(124, 58, 237, 0.34), inset 0 1px 0 rgba(237, 233, 254, 0.24);
-    }
-  }
-  @keyframes orbCoreActive {
-    0%, 100% {
-      border-color: #D8B4FE;
-      box-shadow: 0 0 4px rgba(237, 233, 254, 0.65), 0 0 22px rgba(139, 92, 246, 0.68), inset 0 0 36px rgba(139, 92, 246, 0.42);
-    }
-    50% {
-      border-color: #FFFFFF;
-      box-shadow: 0 0 6px rgba(237, 233, 254, 0.95), 0 0 36px rgba(139, 92, 246, 0.92), inset 0 0 46px rgba(167, 139, 250, 0.55);
-    }
   }
 
-  /* Cracked-obsidian shard texture inside the orb */
+  /* Cracked-obsidian crystal shard texture: fixed 252x252 centered so lines hit the rim 360° & never squish during morph */
   .orb-bg-facets {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: 50%;
+    left: 50%;
+    width: 252px;
+    height: 252px;
+    transform: translate3d(-50%, -50%, 0);
     pointer-events: none;
-    opacity: 0.78;
-    transition: opacity 0.28s ease;
+    opacity: 0.86;
+    will-change: opacity;
+    transition: opacity 0.22s ease 0.08s;
   }
-  body.log-open .orb-bg-facets { opacity: 0; }
-
-  body.log-open #btnConnect.vpn-orb {
-    padding: 8px 18px;
-    gap: 2px;
-    background: linear-gradient(180deg, #1E1148 0%, #0F0826 100%);
-  }
-  body.log-open:not(.state-active) #btnConnect.vpn-orb {
-    background: linear-gradient(180deg, #27135E 0%, #130930 100%);
+  body.log-open .orb-bg-facets {
+    opacity: 0;
+    transition: opacity 0.14s ease 0s;
   }
 
-  #btnConnect.vpn-orb .orb-main {
-    position: relative;
-    z-index: 1;
+  /* Dual GPU cross-fade content layers: ZERO flex-direction snap, ZERO display:none jump, ZERO text teleport! */
+  .orb-content {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    margin-top: -6px;
-    transition: gap 0.3s ease, margin-top 0.3s ease;
+    padding-bottom: 6px;
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    will-change: transform, opacity;
+    transition: opacity 0.22s ease 0.14s, transform 0.30s cubic-bezier(0.22, 1, 0.36, 1) 0.10s;
+    pointer-events: none;
   }
-  body.log-open #btnConnect.vpn-orb .orb-main {
-    flex-direction: row;
-    gap: 9px;
-    margin-top: 0;
-  }
-
-  /* Bigger Sharp Dromos Delta-Prism Reactor Emblem */
-  #btnConnect.vpn-orb .orb-prism {
-    width: 126px;
-    height: 126px;
-    filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.82)) drop-shadow(0 0 3px rgba(237, 233, 254, 0.60));
-    transition: width 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1), filter 0.28s ease, transform 0.28s ease;
-  }
-  body.state-active #btnConnect.vpn-orb .orb-prism {
-    filter: drop-shadow(0 0 22px rgba(167, 139, 250, 1)) drop-shadow(0 0 5px rgba(255, 255, 255, 0.88));
-  }
-  body.log-open #btnConnect.vpn-orb .orb-prism {
-    width: 22px;
-    height: 22px;
-    filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.75));
-  }
-  #btnConnect.vpn-orb .prism-core-fill {
-    fill: rgba(124, 58, 237, 0.24);
-    transition: fill 0.3s ease;
-  }
-  body.state-active #btnConnect.vpn-orb .prism-core-fill {
-    fill: rgba(167, 139, 250, 0.42);
-  }
-  #btnConnect.vpn-orb .prism-power {
-    transition: opacity 0.2s ease;
-  }
-  body.log-open #btnConnect.vpn-orb .prism-power {
+  body.log-open .orb-content {
     opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.76);
+    transition: opacity 0.12s ease 0s, transform 0.20s cubic-bezier(0.4, 0, 1, 1) 0s;
   }
 
-  #btnConnect.vpn-orb .btn-title-text {
-    position: relative;
-    z-index: 1;
-    font-size: 20px;
+  .orb-prism {
+    width: 124px;
+    height: 124px;
+    filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.80));
+    flex-shrink: 0;
+  }
+  .prism-core-fill {
+    fill: rgba(124, 58, 237, 0.24);
+    transition: fill 0.28s ease;
+  }
+  body.state-active .prism-core-fill {
+    fill: rgba(167, 139, 250, 0.44);
+  }
+  .orb-title {
+    font-size: 19px;
     font-weight: 700;
-    letter-spacing: 2px;
+    letter-spacing: 1.9px;
     text-transform: uppercase;
     color: #F6F4FF;
-    text-shadow: 0 0 14px rgba(139, 92, 246, 0.72);
-    transition: font-size 0.3s ease, letter-spacing 0.3s ease;
+    text-shadow: 0 0 12px rgba(139, 92, 246, 0.68);
+    white-space: nowrap;
   }
-  body.log-open #btnConnect.vpn-orb .btn-title-text {
+  body.state-connecting .orb-title {
     font-size: 15.5px;
-    letter-spacing: 0.9px;
+    letter-spacing: 1.1px;
   }
 
-  /* Keep the circular orb clean (triangle + power + CONNECT only); show sub-label only in compact tic-tac pill */
-  #btnConnect.vpn-orb .btn-sub {
-    position: relative;
-    z-index: 1;
+  .pill-content {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 18px;
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.92);
+    will-change: transform, opacity;
+    transition: opacity 0.11s ease 0s, transform 0.18s ease 0s;
+    pointer-events: none;
+  }
+  body.log-open .pill-content {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: opacity 0.22s ease 0.15s, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.13s;
+  }
+  .pill-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .pill-power-ico {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 6px rgba(196, 181, 253, 0.72));
+  }
+  .pill-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: #F6F4FF;
+    text-shadow: 0 0 10px rgba(139, 92, 246, 0.62);
+    white-space: nowrap;
+  }
+  .pill-sub {
     font-size: 8.5px;
+    font-weight: 700;
     letter-spacing: 0.9px;
     color: var(--accent-bright);
-    opacity: 0;
-    max-height: 0;
-    overflow: hidden;
-    transition: opacity 0.22s ease, max-height 0.26s ease;
-  }
-  body.log-open #btnConnect.vpn-orb .btn-sub {
+    text-transform: uppercase;
     opacity: 0.90;
-    max-height: 18px;
+    white-space: nowrap;
   }
 
-  /* Exact Windows GoldButton (Setup install button + base hero styles) */
+  /* Exact Windows GoldButton (Setup install button + base hero styles — GPU friendly, no animated box-shadow) */
   .btn-hero {
     position: relative;
     overflow: hidden;
@@ -592,7 +599,6 @@
     border-radius: 11px;
     border: 1.55px solid var(--accent-tube);
     font-family: inherit;
-    /* Danger / Connected state: dark translucent amethyst glass + blazing hot neon tube */
     background: linear-gradient(180deg, #1E1148 0%, #100829 100%);
     color: #FFFFFF;
     cursor: pointer;
@@ -606,56 +612,13 @@
       0 0 10px rgba(139, 92, 246, 0.72),
       0 0 22px rgba(124, 58, 237, 0.45),
       inset 0 1px 0 rgba(255, 255, 255, 0.20);
-    transition: transform 0.12s ease, background 0.25s ease, box-shadow 0.25s ease, filter 0.15s ease;
-    animation: breathHeroDanger 2.3s ease-in-out infinite;
+    transition: transform 0.12s ease, opacity 0.2s ease;
   }
   .btn-hero.primary-fill {
-    /* Primary / Disconnected state: exact Windows #7C3AED -> #4C1D95 gradient + gentle breath */
     background: linear-gradient(180deg, #7C3AED 0%, #4C1D95 100%);
     border-color: #D8B4FE;
-    animation: breathHeroPrimary 3.7s ease-in-out infinite;
   }
-  @keyframes breathHeroPrimary {
-    0%, 100% {
-      border-color: #C4B5FD;
-      box-shadow: 0 0 3px rgba(237, 233, 254, 0.42), 0 0 10px rgba(139, 92, 246, 0.55), 0 0 20px rgba(124, 58, 237, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-    }
-    50% {
-      border-color: #EDE9FE;
-      box-shadow: 0 0 4.5px rgba(237, 233, 254, 0.75), 0 0 15px rgba(139, 92, 246, 0.80), 0 0 28px rgba(124, 58, 237, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.34);
-    }
-  }
-  @keyframes breathHeroDanger {
-    0%, 100% {
-      border-color: #D8B4FE;
-      box-shadow: 0 0 3px rgba(237, 233, 254, 0.60), 0 0 10px rgba(139, 92, 246, 0.65), 0 0 20px rgba(124, 58, 237, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    }
-    50% {
-      border-color: #FFFFFF;
-      box-shadow: 0 0 5px rgba(237, 233, 254, 0.92), 0 0 16px rgba(139, 92, 246, 0.90), 0 0 30px rgba(124, 58, 237, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.26);
-    }
-  }
-  /* Diagonal shimmer wave during Connecting (matches Windows GoldButton.ShimmerPhase) */
-  .btn-hero::after {
-    content: "";
-    position: absolute;
-    top: -10%;
-    left: -65%;
-    width: 50%;
-    height: 120%;
-    background: linear-gradient(108deg, transparent 0%, rgba(237, 233, 254, 0.45) 50%, transparent 100%);
-    opacity: 0;
-    pointer-events: none;
-  }
-  body.state-connecting #btnConnect::after {
-    opacity: 1;
-    animation: heroShimmer 0.92s linear infinite;
-  }
-  @keyframes heroShimmer {
-    0%   { left: -65%; }
-    100% { left: 125%; }
-  }
-  .btn-hero:active { transform: scale(0.982); filter: brightness(1.08); }
+  .btn-hero:active { transform: translate3d(0, 0, 0) scale(0.982); }
   .btn-hero:disabled { opacity: 0.65; }
   .btn-hero .btn-title {
     font-size: 17px;
@@ -727,60 +690,66 @@
     border-color: #C4B5FD;
     box-shadow: 0 0 3px rgba(237, 233, 254, 0.42), 0 0 10px rgba(139, 92, 246, 0.50);
   }
-  /* Sweeping bottom beam matching Windows OnPaint lines 876-893 */
+  /* Sweeping bottom beam (100% GPU translate3d, zero left layout repaints) */
   .status-pill::after {
     content: "";
     position: absolute;
-    left: -45%;
+    left: 0;
     bottom: 0;
     width: 45%;
     height: 2.4px;
     background: linear-gradient(90deg, transparent 0%, #EDE9FE 50%, transparent 100%);
     opacity: 0;
     pointer-events: none;
+    will-change: transform, opacity;
+    transform: translate3d(-100%, 0, 0);
   }
   body.state-connecting .status-pill::after {
     opacity: 1;
     animation: statusBeam 0.92s linear infinite;
   }
   @keyframes statusBeam {
-    0%   { left: -45%; }
-    100% { left: 105%; }
+    0%   { transform: translate3d(-100%, 0, 0); }
+    100% { transform: translate3d(330%, 0, 0); }
   }
 
-  /* Exact Windows status dot: hollow pulsing ring when Disconnected, filled blazing beacon when Connecting/Active */
+  /* Exact Windows status dot — GPU-composited halo pulse (zero box-shadow repainting!) */
   .dot {
+    position: relative;
     width: 9px;
     height: 9px;
     border-radius: 50%;
     flex-shrink: 0;
     background: transparent;
     border: 1.7px solid var(--accent-soft);
-    box-shadow: 0 0 6px rgba(124, 58, 237, 0.35), 0 0 0 2px rgba(124, 58, 237, 0.18);
-    animation: pulseRingIdle 3.7s ease-in-out infinite;
-    transition: background 0.25s ease, border-color 0.25s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
   }
-  @keyframes pulseRingIdle {
-    0%, 100% { border-color: var(--accent-soft); box-shadow: 0 0 4px rgba(124, 58, 237, 0.25), 0 0 0 2px rgba(124, 58, 237, 0.16); }
-    50%      { border-color: var(--accent-tube); box-shadow: 0 0 9px rgba(139, 92, 246, 0.55), 0 0 0 4px rgba(124, 58, 237, 0.28); }
+  .dot::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.65) 0%, rgba(124, 58, 237, 0) 72%);
+    will-change: transform, opacity;
+    transform: translate3d(0, 0, 0);
+    animation: gpuDotPulse 2.8s ease-in-out infinite;
   }
   body.state-connecting .dot,
   body.state-active .dot {
     background: var(--accent-tube);
     border-color: var(--accent-tube);
-    animation: pulseBeaconActive 1.8s ease-in-out infinite;
   }
-  body.state-connecting .dot { animation-duration: 0.95s; }
-  @keyframes pulseBeaconActive {
-    0%, 100% { box-shadow: 0 0 6px var(--accent-mid), 0 0 0 2.5px rgba(139, 92, 246, 0.52), 0 0 0 5px rgba(124, 58, 237, 0.28); }
-    50%      { box-shadow: 0 0 12px var(--accent-tube), 0 0 0 4px rgba(139, 92, 246, 0.65), 0 0 0 8.5px rgba(124, 58, 237, 0.36); }
+  body.state-connecting .dot::after { animation-duration: 0.95s; }
+  body.state-active .dot::after { animation-duration: 1.8s; }
+  @keyframes gpuDotPulse {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(0.85); opacity: 0.45; }
+    50%      { transform: translate3d(0, 0, 0) scale(1.45); opacity: 1; }
   }
   .dot.err {
     background: var(--error) !important;
     border-color: var(--error) !important;
-    animation: none !important;
-    box-shadow: 0 0 8px var(--error) !important;
   }
+  .dot.err::after { display: none; }
 
   .status-text {
     font-size: 12.5px;
@@ -817,13 +786,41 @@
     box-shadow: 0 0 8px rgba(124, 58, 237, 0.45);
   }
 
-  /* Exact Windows LIVE TUNNEL CONSOLE with smooth 220ms cubic drawer animation */
+  /* Smooth rotating chevron on Live Tunnel button */
+  .log-chevron {
+    width: 11px !important;
+    height: 11px !important;
+    margin-left: -2px;
+    transition: transform 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: rotate(0deg);
+  }
+  body.log-open .log-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* Smooth CSS Grid Accordion Drawer for LIVE TUNNEL CONSOLE — locked 1:1 with Orb <-> Pill morph */
+  .console-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    margin-top: 0;
+    flex: 0 0 auto;
+    transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body.log-open .console-drawer {
+    grid-template-rows: 1fr;
+    margin-top: 12px;
+  }
+  .console-drawer-inner {
+    overflow: hidden;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .console-wrap {
     flex: 1;
     display: flex;
     flex-direction: column;
-    min-height: 220px;
-    margin-top: 12px;
+    min-height: 224px;
     background: rgba(5, 5, 10, 0.96);
     border: 1.35px solid #C4B5FD;
     border-radius: 11px;
@@ -831,22 +828,16 @@
     box-shadow:
       0 0 2.5px rgba(237, 233, 254, 0.30),
       0 0 10px rgba(124, 58, 237, 0.32);
-    opacity: 1;
-    transform: translateY(0);
-    transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease, margin-top 0.22s ease, border-width 0.22s ease;
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    will-change: transform, opacity;
+    transition: opacity 0.16s ease 0s, transform 0.22s ease 0s;
     overflow: hidden;
   }
-  .console-wrap.collapsed {
-    flex: 0 0 auto;
-    min-height: 0;
-    max-height: 0;
-    margin-top: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    border-width: 0;
-    opacity: 0;
-    transform: translateY(-6px);
-    pointer-events: none;
+  body.log-open .console-wrap {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 0.26s ease 0.08s, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
   }
   .console-head {
     display: flex;
@@ -857,8 +848,10 @@
   }
   .console {
     flex: 1;
-    min-height: 180px;
+    min-height: 170px;
+    max-height: 36vh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     font-family: ui-monospace, "SF Mono", Consolas, monospace;
     font-size: 11px;
     line-height: 1.48;
@@ -870,6 +863,11 @@
   .console .err { color: var(--error); }
 
   .hidden { display: none !important; }
+  @keyframes viewFadeIn {
+    0%   { opacity: 0; transform: translate3d(0, 5px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .view-enter { animation: viewFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
   /* Setup & Icon Studio elements */
   .host-badge {
@@ -1148,39 +1146,50 @@
       <div class="hero-orb-stage">
         <div class="orb-ring-host">
           <button id="btnConnect" class="btn-hero vpn-orb primary-fill" type="button">
-            <!-- Cracked obsidian crystal shard texture matching background (asymmetric facets) -->
+            <!-- Full edge-to-edge cracked obsidian gem facets extending past the circular rim (-24..268) -->
             <svg class="orb-bg-facets" viewBox="0 0 244 244" fill="none" aria-hidden="true">
-              <polygon points="0,78 58,42 86,104 18,142" fill="rgba(26,18,52,0.42)" stroke="rgba(139,92,246,0.20)" stroke-width="1" />
-              <polygon points="58,42 134,8 152,66 86,104" fill="rgba(19,14,38,0.46)" stroke="rgba(124,58,237,0.16)" stroke-width="1" />
-              <polygon points="134,8 214,48 192,116 152,66" fill="rgba(32,20,64,0.38)" stroke="rgba(167,139,250,0.22)" stroke-width="1" />
-              <polygon points="214,48 244,132 184,166 192,116" fill="rgba(17,12,34,0.45)" stroke="rgba(124,58,237,0.18)" stroke-width="1" />
-              <polygon points="18,142 86,104 114,186 38,214" fill="rgba(22,15,44,0.42)" stroke="rgba(139,92,246,0.18)" stroke-width="1" />
-              <polygon points="184,166 238,204 156,240 114,186" fill="rgba(28,17,56,0.40)" stroke="rgba(167,139,250,0.20)" stroke-width="1" />
-              <polygon points="38,214 114,186 156,240 76,244" fill="rgba(14,10,28,0.48)" stroke="rgba(124,58,237,0.15)" stroke-width="1" />
-              <!-- Subtle obsidian neon fracture glints -->
-              <polyline points="20,76 58,42 134,12" stroke="rgba(216,180,254,0.34)" stroke-width="1.2" />
-              <polyline points="192,116 184,166 226,196" stroke="rgba(167,139,250,0.28)" stroke-width="1.1" />
+              <polygon points="-24,-24 72,-24 54,48 -24,72" fill="rgba(20,14,40,0.48)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
+              <polygon points="72,-24 182,-24 146,56 54,48" fill="rgba(26,17,54,0.42)" stroke="rgba(167,139,250,0.26)" stroke-width="1" />
+              <polygon points="182,-24 268,-24 268,82 194,104 146,56" fill="rgba(32,20,66,0.40)" stroke="rgba(167,139,250,0.26)" stroke-width="1" />
+              <polygon points="-24,72 54,48 86,108 18,154 -24,160" fill="rgba(28,18,56,0.42)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
+              <polygon points="54,48 146,56 158,128 86,108" fill="rgba(18,12,38,0.40)" stroke="rgba(124,58,237,0.18)" stroke-width="1" />
+              <polygon points="146,56 194,104 182,174 158,128" fill="rgba(24,15,48,0.44)" stroke="rgba(139,92,246,0.22)" stroke-width="1" />
+              <polygon points="194,104 268,82 268,192 182,174" fill="rgba(16,11,34,0.48)" stroke="rgba(124,58,237,0.22)" stroke-width="1" />
+              <polygon points="-24,160 18,154 78,196 22,268 -24,268" fill="rgba(22,14,44,0.46)" stroke="rgba(139,92,246,0.22)" stroke-width="1" />
+              <polygon points="18,154 86,108 158,128 118,194 78,196" fill="rgba(20,13,42,0.36)" stroke="rgba(124,58,237,0.18)" stroke-width="1" />
+              <polygon points="158,128 182,174 156,268 118,194" fill="rgba(28,18,58,0.42)" stroke="rgba(167,139,250,0.24)" stroke-width="1" />
+              <polygon points="182,174 268,192 268,268 156,268" fill="rgba(14,10,30,0.50)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
+              <polygon points="22,268 78,196 118,194 156,268" fill="rgba(18,12,36,0.46)" stroke="rgba(124,58,237,0.20)" stroke-width="1" />
+              <polyline points="-18,70 54,48 146,56 182,-18" stroke="rgba(216,180,254,0.36)" stroke-width="1.2" />
+              <polyline points="262,84 194,104 182,174 262,190" stroke="rgba(196,181,253,0.32)" stroke-width="1.15" />
+              <polyline points="-18,159 18,154 78,196 24,264" stroke="rgba(167,139,250,0.28)" stroke-width="1.1" />
             </svg>
-            <span class="orb-main">
-              <!-- Large Sharp Dromos Delta-Prism Reactor Emblem -->
-              <svg class="orb-prism" viewBox="0 0 100 100" fill="none">
-                <!-- Outer beveled Delta triangle -->
+            <!-- Layer 1: Full Circular Orb Layout (Cross-fades smoothly out on open, zero text jump!) -->
+            <span class="orb-content">
+              <svg class="orb-prism" viewBox="0 0 100 100" fill="none" aria-hidden="true">
                 <polygon class="prism-core-fill" points="50,6 94,84 6,84" stroke="#EDE9FE" stroke-width="2.6" stroke-linejoin="miter" />
-                <!-- Inner glowing amethyst prism triangle -->
                 <polygon points="50,21 81,76 19,76" stroke="#A78BFA" stroke-width="1.6" stroke-linejoin="miter" fill="rgba(10,7,24,0.78)" />
-                <!-- Facet ridge lines echoing logo.png -->
                 <line x1="50" y1="6" x2="50" y2="21" stroke="#D8B4FE" stroke-width="1.6" />
                 <line x1="94" y1="84" x2="81" y2="76" stroke="#D8B4FE" stroke-width="1.6" />
                 <line x1="6" y1="84" x2="19" y2="76" stroke="#D8B4FE" stroke-width="1.6" />
-                <!-- Crisp Power Core nested cleanly inside the Delta prism -->
-                <g class="prism-power" stroke="#EDE9FE" stroke-width="2.9" stroke-linecap="round">
+                <g stroke="#EDE9FE" stroke-width="2.9" stroke-linecap="round">
                   <path d="M58.5 48.5a11.8 11.8 0 1 1-17 0" />
                   <line x1="50" y1="42" x2="50" y2="54.5" />
                 </g>
               </svg>
-              <span id="btnConnectLabel" class="btn-title-text">Connect</span>
+              <span class="orb-title js-connect-label">Connect</span>
             </span>
-            <span id="btnConnectSub" class="btn-sub">START REMOTE TUNNEL</span>
+            <!-- Layer 2: Minimized Tic-Tac Pill Layout (Cross-fades smoothly in after orb shrinks!) -->
+            <span class="pill-content">
+              <span class="pill-row">
+                <svg class="pill-power-ico" viewBox="0 0 24 24" fill="none" stroke="#EDE9FE" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M17.5 6.5a8.2 8.2 0 1 1-11 0" />
+                  <line x1="12" y1="2.8" x2="12" y2="11.4" />
+                </svg>
+                <span class="pill-title js-connect-label">Connect</span>
+              </span>
+              <span class="pill-sub js-connect-sub">START REMOTE TUNNEL</span>
+            </span>
           </button>
         </div>
       </div>
@@ -1230,26 +1239,33 @@
           <polyline points="3.5,5.8 9,10 3.5,14.2" />
           <line x1="10.6" y1="14" x2="17" y2="14" />
         </svg>
-        <span id="lblToggleLog">Live Tunnel ▾</span>
+        <span id="lblToggleLog">Live Tunnel</span>
+        <svg class="log-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="4,6 8,10 12,6" />
+        </svg>
       </button>
     </div>
 
-    <!-- Exact Windows LIVE TUNNEL CONSOLE with smooth drawer animation -->
-    <div id="logCard" class="console-wrap collapsed">
-      <div class="console-head">
-        <span class="lbl" style="margin: 0; font-size: 10px; color: var(--text-secondary);">Live Tunnel Console</span>
-        <div class="row" style="gap: 6px;">
-          <button id="btnCopyLog" class="mini-btn" style="padding: 4px 10px; font-size: 11px;" type="button">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="7.5" y="7.5" width="9" height="9" rx="1.6" />
-              <path d="M12.5 7.5V5.1A1.6 1.6 0 0 0 10.9 3.5H5.1A1.6 1.6 0 0 0 3.5 5.1v5.8a1.6 1.6 0 0 0 1.6 1.6h2.4" />
-            </svg>
-            <span>Copy</span>
-          </button>
-          <button id="btnClearLog" class="mini-btn" style="padding: 4px 10px; font-size: 11px;" type="button">Clear</button>
+    <!-- Exact Windows LIVE TUNNEL CONSOLE inside smooth CSS Grid accordion drawer -->
+    <div id="logDrawer" class="console-drawer">
+      <div class="console-drawer-inner">
+        <div id="logCard" class="console-wrap">
+          <div class="console-head">
+            <span class="lbl" style="margin: 0; font-size: 10px; color: var(--text-secondary);">Live Tunnel Console</span>
+            <div class="row" style="gap: 6px;">
+              <button id="btnCopyLog" class="mini-btn" style="padding: 4px 10px; font-size: 11px;" type="button">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="7.5" y="7.5" width="9" height="9" rx="1.6" />
+                  <path d="M12.5 7.5V5.1A1.6 1.6 0 0 0 10.9 3.5H5.1A1.6 1.6 0 0 0 3.5 5.1v5.8a1.6 1.6 0 0 0 1.6 1.6h2.4" />
+                </svg>
+                <span>Copy</span>
+              </button>
+              <button id="btnClearLog" class="mini-btn" style="padding: 4px 10px; font-size: 11px;" type="button">Clear</button>
+            </div>
+          </div>
+          <div id="consoleLog" class="console"></div>
         </div>
       </div>
-      <div id="consoleLog" class="console"></div>
     </div>
   </section>
 </div>
@@ -1499,9 +1515,15 @@
     try { history.replaceState(null, "", location.pathname + location.hash); } catch {}
   }
 
-  function renderMode() {
+  function renderMode(animate = false) {
     viewSetup.classList.toggle("hidden", !showingSetup);
     viewApp.classList.toggle("hidden", showingSetup);
+    if (animate) {
+      const activeView = showingSetup ? viewSetup : viewApp;
+      activeView.classList.remove("view-enter");
+      void activeView.offsetWidth;
+      activeView.classList.add("view-enter");
+    }
     tabSetup.classList.toggle("active", showingSetup);
     tabClient.classList.toggle("active", !showingSetup);
     roleSegment.classList.toggle("right", !showingSetup);
@@ -1525,10 +1547,13 @@
     else document.body.classList.add("state-disconnected");
   }
 
+  function setConnectLabels(titleText, subText) {
+    document.querySelectorAll(".js-connect-label").forEach(el => { el.textContent = titleText; });
+    document.querySelectorAll(".js-connect-sub").forEach(el => { el.textContent = subText; });
+  }
+
   function renderConnectState() {
     const btn = $("btnConnect");
-    const lbl = $("btnConnectLabel");
-    const sub = $("btnConnectSub");
     const timerChip = $("timerChip");
     const vipChip = $("vipChip");
 
@@ -1536,8 +1561,7 @@
 
     if (tunnelBusyText) {
       btn.classList.remove("primary-fill");
-      lbl.textContent = tunnelConnected ? "Disconnecting..." : "Connecting...";
-      sub.textContent = "ESTABLISHING LINK...";
+      setConnectLabels(tunnelConnected ? "Disconnecting..." : "Connecting...", "ESTABLISHING LINK...");
       statusText.textContent = tunnelBusyText;
       statusText.style.color = "var(--accent-bright)";
       statusDot.className = "dot";
@@ -1546,8 +1570,7 @@
 
     if (tunnelConnected) {
       btn.classList.remove("primary-fill");
-      lbl.textContent = "Disconnect";
-      sub.textContent = "TUNNEL ACTIVE • TAP TO STOP";
+      setConnectLabels("Disconnect", "TUNNEL ACTIVE • TAP TO STOP");
       statusText.textContent = (state.code && state.code.length === 6) ? `Connected • [${state.code}]` : "Connected";
       statusText.style.color = "var(--log-ok)";
       statusDot.className = "dot";
@@ -1559,8 +1582,7 @@
       }
     } else {
       btn.classList.add("primary-fill");
-      lbl.textContent = "Connect";
-      sub.textContent = "START REMOTE TUNNEL";
+      setConnectLabels("Connect", "START REMOTE TUNNEL");
       timerChip.classList.add("hidden");
       if (ipChip.classList.contains("hidden")) vipChip.classList.remove("hidden");
       statusText.textContent = (state.code && state.code.length === 6) ? `Client Ready • [${state.code}]` : "Client Ready • Tap Connect";
@@ -1681,19 +1703,26 @@
   window.addEventListener("focus", onReturnToApp);
   window.addEventListener("pageshow", onReturnToApp);
 
-  tabSetup.addEventListener("click", () => { showingSetup = true; renderMode(); });
-  tabClient.addEventListener("click", () => { showingSetup = false; renderMode(); });
+  tabSetup.addEventListener("click", () => { if (!showingSetup) { showingSetup = true; renderMode(true); } });
+  tabClient.addEventListener("click", () => { if (showingSetup) { showingSetup = false; renderMode(true); } });
 
   $("btnInstallShortcut").addEventListener("click", () => {
     window.location.href = OFFICIAL_ICLOUD_SHORTCUT_URL || "shortcuts://create-shortcut";
   });
 
+  function syncPillWidth() {
+    const stage = document.querySelector(".hero-orb-stage");
+    const host = document.querySelector(".orb-ring-host");
+    if (stage && host && stage.clientWidth > 0) {
+      host.style.setProperty("--pill-w", stage.clientWidth + "px");
+    }
+  }
+  window.addEventListener("resize", syncPillWidth);
+
   $("btnToggleLog").addEventListener("click", () => {
+    syncPillWidth();
     isLogOpen = !isLogOpen;
     document.body.classList.toggle("log-open", isLogOpen);
-    const lc = $("logCard");
-    lc.classList.toggle("collapsed", !isLogOpen);
-    $("lblToggleLog").textContent = isLogOpen ? "Live Tunnel ▴" : "Live Tunnel ▾";
   });
 
   function logLine(msg, cls = "") {
