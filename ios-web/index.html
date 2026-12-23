@@ -1054,6 +1054,17 @@
   .rgb-slider-g { accent-color: #22C55E !important; }
   .rgb-slider-b { accent-color: #3B82F6 !important; }
 
+  .setup-sections {
+    display: flex;
+    flex-direction: column;
+  }
+  #setupCoreSection  { order: 1; }
+  #setupDivider      { order: 2; }
+  #setupThemeSection { order: 3; }
+  body.is-installed #setupThemeSection { order: 1; }
+  body.is-installed #setupDivider      { order: 2; }
+  body.is-installed #setupCoreSection  { order: 3; }
+
   .setup-divider {
     display: flex;
     align-items: center;
@@ -1190,85 +1201,91 @@
       </div>
       <div id="setupHostBadge" class="host-badge">Enter the 6-digit code shown on your host device.</div>
 
-      <span class="lbl">App Color &amp; Home Screen Icon</span>
-      <div class="icon-stage">
-        <canvas id="iconCanvas" width="180" height="180"></canvas>
-        <div style="flex: 1;">
-          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px;">Match Your Apple Loadout</div>
-          <div id="iconStudioHint" class="hint" style="margin-bottom: 8px;">Colors update the entire app live. Pick a style, custom RGB, or upload a photo.</div>
-          <div class="row">
-            <label class="mini-btn" style="padding: 5px 10px; font-size: 11px;">
-              Upload Photo
-              <input id="iconFileInput" type="file" accept="image/*" style="display: none;" />
-            </label>
-            <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 5px 10px; font-size: 11px;" type="button">Reset Photo</button>
+      <div class="setup-sections">
+        <div id="setupThemeSection">
+          <span class="lbl">App Color &amp; Home Screen Icon</span>
+          <div class="icon-stage">
+            <canvas id="iconCanvas" width="180" height="180"></canvas>
+            <div style="flex: 1;">
+              <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px;">Match Your Apple Loadout</div>
+              <div id="iconStudioHint" class="hint" style="margin-bottom: 8px;">Colors update the entire app live. Pick a style, custom RGB, or upload a photo.</div>
+              <div class="row">
+                <label class="mini-btn" style="padding: 5px 10px; font-size: 11px;">
+                  Upload Photo
+                  <input id="iconFileInput" type="file" accept="image/*" style="display: none;" />
+                </label>
+                <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 5px 10px; font-size: 11px;" type="button">Reset Photo</button>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div id="presetGrid" class="presets"></div>
+          <div id="presetGrid" class="presets"></div>
 
-      <!-- Inline RGB Picker (opens when "Pick RGB" is active) -->
-      <div id="rgbPickerPanel" class="rgb-panel hidden">
-        <div class="rgb-panel-head">
-          <label class="rgb-wheel-label">
-            <input id="rgbColorInput" class="rgb-wheel-input" type="color" value="#7C3AED" />
-            <span>Tap to Pick Any Color</span>
-          </label>
-          <span id="rgbHexLabel" class="rgb-hex-chip">#7C3AED</span>
-        </div>
-        <div class="rgb-slider-row">
-          <span>R</span>
-          <input id="rgbR" class="rgb-slider-r" type="range" min="0" max="255" value="124" />
-          <span id="rgbRVal">124</span>
-        </div>
-        <div class="rgb-slider-row">
-          <span>G</span>
-          <input id="rgbG" class="rgb-slider-g" type="range" min="0" max="255" value="58" />
-          <span id="rgbGVal">58</span>
-        </div>
-        <div class="rgb-slider-row">
-          <span>B</span>
-          <input id="rgbB" class="rgb-slider-b" type="range" min="0" max="255" value="237" />
-          <span id="rgbBVal">237</span>
-        </div>
-      </div>
-
-      <!-- Post-Setup 1-Tap Home Screen Icon Update (always accessible without touching VPN) -->
-      <button id="btnUpdateIconOnly" class="btn-sec" style="width: 100%; margin-bottom: 10px;" type="button">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="14" height="14" rx="3.5" />
-          <polygon points="10,6.2 13.6,13.2 6.4,13.2" />
-        </svg>
-        <span>Apply New Home Screen Icon (Keep VPN)</span>
-      </button>
-
-      <div id="setupDivider" class="setup-divider">First-Time VPN + App Install</div>
-
-      <button id="btnInstallProfile" class="btn-hero primary-fill" type="button">
-        <span class="btn-title">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="M14.6 5.4a6.8 6.8 0 1 1-9.2 0" />
-            <line x1="10" y1="2.2" x2="10" y2="9.4" />
-          </svg>
-          Install Dromos VPN
-        </span>
-        <span class="btn-sub">HOME SCREEN APP + NATIVE IKEv2 TUNNEL</span>
-      </button>
-
-      <div class="step-box">
-        <div class="num">1</div>
-        <div>Tap <strong>Install Dromos VPN</strong> above → tap <strong>Allow</strong> → open <strong>Settings → General → VPN &amp; Device Management → Dromos VPN → Install</strong>. <span style="color:var(--text-muted);">(iOS shows "Not Signed" for free self-hosted profiles—that's normal.)</span></div>
-      </div>
-
-      <div class="step-box" id="shortcutStepBox">
-        <div class="num">2</div>
-        <div style="flex: 1;">
-          <div id="shortcutStepText">
-            <strong>1-Tap Connect Shortcut:</strong> Add the official 1-action <strong>Dromos VPN</strong> toggle shortcut so tapping <strong>Connect</strong> inside your app toggles VPN instantly.
+          <!-- Inline RGB Picker (opens when "Pick RGB" is active) -->
+          <div id="rgbPickerPanel" class="rgb-panel hidden">
+            <div class="rgb-panel-head">
+              <label class="rgb-wheel-label">
+                <input id="rgbColorInput" class="rgb-wheel-input" type="color" value="#7C3AED" />
+                <span>Tap to Pick Any Color</span>
+              </label>
+              <span id="rgbHexLabel" class="rgb-hex-chip">#7C3AED</span>
+            </div>
+            <div class="rgb-slider-row">
+              <span>R</span>
+              <input id="rgbR" class="rgb-slider-r" type="range" min="0" max="255" value="124" />
+              <span id="rgbRVal">124</span>
+            </div>
+            <div class="rgb-slider-row">
+              <span>G</span>
+              <input id="rgbG" class="rgb-slider-g" type="range" min="0" max="255" value="58" />
+              <span id="rgbGVal">58</span>
+            </div>
+            <div class="rgb-slider-row">
+              <span>B</span>
+              <input id="rgbB" class="rgb-slider-b" type="range" min="0" max="255" value="237" />
+              <span id="rgbBVal">237</span>
+            </div>
           </div>
-          <div class="row" style="margin-top: 8px;">
-            <button id="btnInstallShortcut" class="mini-btn" style="flex: 1; padding: 7px 10px;" type="button">Add 1-Tap Toggle Shortcut</button>
+
+          <!-- Post-Setup 1-Tap Home Screen Icon Update (always accessible without touching VPN) -->
+          <button id="btnUpdateIconOnly" class="btn-sec" style="width: 100%; margin-bottom: 4px;" type="button">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="14" height="14" rx="3.5" />
+              <polygon points="10,6.2 13.6,13.2 6.4,13.2" />
+            </svg>
+            <span>Install Updated Home Screen Icon Profile (Optional)</span>
+          </button>
+        </div>
+
+        <div id="setupDivider" class="setup-divider">Customize App Color &amp; Icon (Optional)</div>
+
+        <div id="setupCoreSection">
+          <button id="btnInstallProfile" class="btn-hero primary-fill" type="button">
+            <span class="btn-title">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M14.6 5.4a6.8 6.8 0 1 1-9.2 0" />
+                <line x1="10" y1="2.2" x2="10" y2="9.4" />
+              </svg>
+              Install Dromos VPN
+            </span>
+            <span class="btn-sub">HOME SCREEN APP + NATIVE IKEv2 TUNNEL</span>
+          </button>
+
+          <div class="step-box">
+            <div class="num">1</div>
+            <div>Tap <strong>Install Dromos VPN</strong> above → tap <strong>Allow</strong> → open <strong>Settings → General → VPN &amp; Device Management → Dromos VPN → Install</strong>. <span style="color:var(--text-muted);">(iOS shows "Not Signed" for free self-hosted profiles—that's normal.)</span></div>
+          </div>
+
+          <div class="step-box" id="shortcutStepBox">
+            <div class="num">2</div>
+            <div style="flex: 1;">
+              <div id="shortcutStepText">
+                <strong>1-Tap Connect Shortcut:</strong> Add the official 1-action <strong>Dromos VPN</strong> toggle shortcut so tapping <strong>Connect</strong> inside your app toggles VPN instantly.
+              </div>
+              <div class="row" style="margin-top: 8px;">
+                <button id="btnInstallShortcut" class="mini-btn" style="flex: 1; padding: 7px 10px;" type="button">Add 1-Tap Toggle Shortcut</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2319,8 +2336,9 @@
   appLabelInput.value = state.appLabel;
   if (state.iconCustomDataUrl) $("btnClearPhoto").classList.remove("hidden");
   if (isStandalone) {
+    document.body.classList.add("is-installed");
     $("setupDivider").textContent = "Reinstall Full VPN + App Profile";
-    $("iconStudioHint").textContent = "Colors update the app live right away. Tap Apply below to update your iPhone Home Screen icon anytime.";
+    $("iconStudioHint").textContent = "In-app colors update live automatically. Tap below only if you also want to update your iPhone Home Screen icon.";
   }
 
   function setSetupBadge(msg, kind = "") {
