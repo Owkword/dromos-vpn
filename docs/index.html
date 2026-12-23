@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Dromos VPN" />
 <meta name="theme-color" content="#06060B" />
 <link rel="apple-touch-icon" href="assets/logo.png" />
+<link rel="manifest" href="manifest.json" />
 <title>Dromos VPN</title>
 <!--DROMOS_AUTO_CONFIG-->
 <style>
@@ -1224,7 +1225,13 @@
   const statusText = $("statusText");
   const ipChip = $("ipChip");
 
-  let showingSetup = !isStandalone;
+  const urlParams = new URLSearchParams(location.search);
+  const returnedFromShortcut = urlParams.get("returned") === "1";
+  let showingSetup = (!isStandalone && !returnedFromShortcut && (state.code || "").length !== 6);
+  if (returnedFromShortcut) {
+    showingSetup = false;
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch {}
+  }
 
   function renderMode() {
     viewSetup.classList.toggle("hidden", !showingSetup);
@@ -1779,7 +1786,9 @@
       tunnelBusyText = tunnelConnected ? "Disconnecting..." : `Connecting to host [${code}]...`;
       renderConnectState();
       schedulePostTogglePolls();
-      window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(state.shortcutName || "Dromos VPN")}`;
+      const cbReturn = encodeURIComponent(`${PERMANENT_APP_URL}?returned=1`);
+      const scName = encodeURIComponent(state.shortcutName || "Dromos VPN");
+      window.location.href = `shortcuts://x-callback-url/run-shortcut?name=${scName}&x-success=${cbReturn}&x-cancel=${cbReturn}`;
     } catch (e) {
       tunnelBusyText = "";
       renderConnectState();
@@ -1986,7 +1995,10 @@
   renderMode();
   if (state.code.length === 6) {
     if (showingSetup) lookupHomePCForSetup(state.code);
-    else pollLiveTunnelState(false);
+    else {
+      pollLiveTunnelState(false);
+      if (returnedFromShortcut) schedulePostTogglePolls();
+    }
   }
   if ("serviceWorker" in navigator && location.protocol === "https:" && !location.pathname.startsWith("/ios")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});

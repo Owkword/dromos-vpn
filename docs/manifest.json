@@ -1,0 +1,16 @@
+{
+  "name": "Dromos VPN",
+  "short_name": "Dromos VPN",
+  "start_url": "/dromos-vpn/",
+  "scope": "/dromos-vpn/",
+  "display": "standalone",
+  "background_color": "#06060B",
+  "theme_color": "#06060B",
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
