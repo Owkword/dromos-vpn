@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Dromos VPN</title>
+<script src="gsap.min.js"></script>
+<script src="Flip.min.js"></script>
 <style>
   :root {
     --ac-rgb: 124, 58, 237;
@@ -14,7 +16,7 @@
     --tube-rgb: 237, 233, 254;
     --deep-rgb: 76, 29, 149;
     --facet-rgb: 24, 15, 48;
-    --facet-hi-rgb: 32, 20, 66;
+    --facet-hi-rgb: 36, 22, 74;
     --bg-deep: #06060B;
     --bg-track: #0B0B15;
     --bg-field: #070710;
@@ -52,15 +54,12 @@
   #auraOverlay {
     position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(ellipse 95% 55% at 35% 24%, rgba(var(--ac-rgb), 0.34) 0%, transparent 70%),
-      radial-gradient(ellipse 80% 50% at 80% 72%, rgba(var(--mid-rgb), 0.22) 0%, transparent 68%);
-    opacity: 0.24; will-change: opacity; animation: auraIdle 3.7s ease-in-out infinite;
+      radial-gradient(ellipse 95% 55% at 35% 24%, rgba(var(--ac-rgb), 0.30) 0%, transparent 70%),
+      radial-gradient(ellipse 80% 50% at 80% 72%, rgba(var(--mid-rgb), 0.18) 0%, transparent 68%);
+    opacity: 0.28; transition: opacity 0.4s ease;
   }
-  body.state-connecting #auraOverlay { animation: auraFast 1.1s ease-in-out infinite; }
-  body.state-active #auraOverlay { animation: auraActive 2.3s ease-in-out infinite; }
-  @keyframes auraIdle   { 0%,100% { opacity: 0.16; } 50% { opacity: 0.30; } }
-  @keyframes auraFast   { 0%,100% { opacity: 0.45; } 50% { opacity: 0.85; } }
-  @keyframes auraActive { 0%,100% { opacity: 0.62; } 50% { opacity: 0.96; } }
+  body.state-connecting #auraOverlay { opacity: 0.68; }
+  body.state-active #auraOverlay { opacity: 0.84; }
 
   .wrap {
     position: relative; z-index: 1; max-width: 520px; min-height: 100vh;
@@ -69,9 +68,8 @@
   }
   body.form-chromebook .wrap { max-width: 560px; padding: 16px 18px 18px; }
 
-  /* Top Caption Bar */
-  .caption { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
-  .caption-left { display: flex; align-items: center; gap: 9px; }
+  /* Minimal Top Caption Bar (no platform badge!) */
+  .caption { display: flex; align-items: center; gap: 9px; padding: 2px 2px 0; }
   .caption-icon {
     width: 26px; height: 26px; border-radius: 6.5px; overflow: hidden;
     border: 1px solid rgba(var(--bright-rgb), 0.42);
@@ -79,13 +77,8 @@
   }
   .caption-icon canvas { width: 100%; height: 100%; display: block; }
   .caption-title { font-size: 15px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.25px; }
-  .badge-ff {
-    font-size: 10px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
-    color: var(--accent-bright); background: rgba(var(--ac-rgb), 0.18);
-    border: 1px solid rgba(var(--soft-rgb), 0.38); border-radius: 6px; padding: 3px 8px;
-  }
 
-  /* Sliding RoleSegmentControl */
+  /* Sliding RoleSegmentControl (GSAP spring driven!) */
   .role-segment {
     position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px;
     border-radius: 999px; background: var(--bg-track); border: 1.2px solid var(--accent-rim);
@@ -97,114 +90,159 @@
     border-radius: 999px; background: linear-gradient(180deg, #27184A 0%, #170E2E 100%);
     border: 1.35px solid var(--accent-tube);
     box-shadow: 0 0 3px rgba(var(--tube-rgb), 0.58), 0 0 9px rgba(var(--mid-rgb), 0.62), 0 0 15px rgba(var(--ac-rgb), 0.36);
-    transform: translate3d(0%,0,0); will-change: transform;
-    transition: transform 0.26s cubic-bezier(0.32,0.72,0,1); pointer-events: none;
+    pointer-events: none; will-change: transform;
   }
-  .role-segment.right .seg-thumb { transform: translate3d(100%,0,0); }
   .seg-btn {
     position: relative; z-index: 1; border: 0; background: transparent; color: var(--text-secondary);
     font-size: 12.5px; font-weight: 600; padding: 10px 6px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: color 0.2s ease;
   }
-  .seg-btn svg { width: 15px; height: 15px; color: #9A8CC2; flex-shrink: 0; }
+  .seg-btn svg { width: 15px; height: 15px; color: #9A8CC2; flex-shrink: 0; transition: color 0.2s ease; }
   .seg-btn.active, .seg-btn.active svg { color: #FFFFFF; }
 
   /* Neon Card */
   .neon-card {
     position: relative;
-    background: linear-gradient(180deg, rgba(16,16,29,0.94) 0%, rgba(9,9,19,0.96) 100%);
+    background: linear-gradient(180deg, rgba(16,16,29,0.92) 0%, rgba(9,9,19,0.95) 100%);
     border-radius: 13px; padding: 15px; border: 1.3px solid rgba(var(--soft-rgb), 0.52);
     box-shadow: 0 0 6px rgba(var(--mid-rgb), 0.24), 0 0 14px rgba(var(--ac-rgb), 0.14);
   }
   .hero-card::before {
     content: ""; position: absolute; inset: -1.5px; border-radius: 13.5px;
     border: 1.4px solid var(--accent-tube);
-    box-shadow: 0 0 4px rgba(var(--tube-rgb), 0.72), 0 0 14px rgba(var(--mid-rgb), 0.75), 0 0 26px rgba(var(--ac-rgb), 0.45);
-    pointer-events: none; opacity: 0.16; will-change: opacity; animation: glowIdle 3.7s ease-in-out infinite;
+    box-shadow: 0 0 4px rgba(var(--tube-rgb), 0.65), 0 0 14px rgba(var(--mid-rgb), 0.68), 0 0 26px rgba(var(--ac-rgb), 0.40);
+    pointer-events: none; opacity: 0.20; transition: opacity 0.35s ease;
   }
-  body.state-connecting .hero-card::before { animation: glowFast 1.1s ease-in-out infinite; }
-  body.state-active .hero-card::before { animation: glowActive 2.3s ease-in-out infinite; }
-  @keyframes glowIdle   { 0%,100% { opacity: 0.10; } 50% { opacity: 0.36; } }
-  @keyframes glowFast   { 0%,100% { opacity: 0.42; } 50% { opacity: 0.98; } }
-  @keyframes glowActive { 0%,100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+  body.state-connecting .hero-card::before { opacity: 0.78; }
+  body.state-active .hero-card::before { opacity: 0.86; }
 
-  /* Mobile Orb -> Tic-Tac Pill Morph */
+  /* ========================================================================= */
+  /* SHARED-ELEMENT GSAP FLIP MORPH: CIRCLE ORB <-> TIC-TAC PILL (ZERO JUMP!)  */
+  /* ========================================================================= */
   .hero-orb-stage {
     width: 100%; display: flex; justify-content: center; align-items: center;
-    padding: 12px 0 16px; transition: padding 0.34s cubic-bezier(0.22,1,0.36,1);
+    padding: 12px 0 16px;
   }
   body.log-open .hero-orb-stage { padding: 0; }
+
   .orb-ring-host {
-    position: relative; width: 236px; max-width: 100%; height: 236px; border-radius: 999px;
-    transition: width 0.34s cubic-bezier(0.22,1,0.36,1), height 0.34s cubic-bezier(0.22,1,0.36,1);
+    position: relative; width: 238px; max-width: 100%; height: 238px; border-radius: 999px;
+    will-change: transform, width, height;
   }
-  body.log-open .orb-ring-host { width: var(--pill-w, 100%); height: 62px; }
+  body.log-open .orb-ring-host { width: 100%; height: 64px; }
+
   .orb-ring-host::before {
-    content: ""; position: absolute; inset: -11px; border-radius: 999px;
-    border: 1.25px solid rgba(var(--soft-rgb), 0.45);
-    box-shadow: 0 0 22px rgba(var(--ac-rgb), 0.32), inset 0 0 16px rgba(var(--ac-rgb), 0.22);
-    pointer-events: none; will-change: transform, opacity; animation: orbRingIdle 3.7s ease-in-out infinite;
+    content: ""; position: absolute; inset: -10px; border-radius: 999px;
+    border: 1.25px solid rgba(var(--soft-rgb), 0.42);
+    box-shadow: 0 0 22px rgba(var(--ac-rgb), 0.30), inset 0 0 16px rgba(var(--ac-rgb), 0.20);
+    pointer-events: none; transition: opacity 0.25s ease;
   }
-  body.state-active .orb-ring-host::before { border-color: rgba(var(--tube-rgb), 0.68); animation: orbRingActive 2.3s ease-in-out infinite; }
-  body.state-connecting .orb-ring-host::before { border-color: rgba(var(--tube-rgb), 0.85); animation: orbRingRipple 1.1s ease-out infinite; }
-  body.log-open .orb-ring-host::before { opacity: 0 !important; animation: none; }
-  @keyframes orbRingIdle   { 0%,100% { transform: scale(0.988); opacity: 0.36; } 50% { transform: scale(1.03); opacity: 0.84; } }
-  @keyframes orbRingActive { 0%,100% { transform: scale(0.992); opacity: 0.56; } 50% { transform: scale(1.045); opacity: 1; } }
-  @keyframes orbRingRipple { 0% { transform: scale(0.96); opacity: 0.95; } 100% { transform: scale(1.13); opacity: 0; } }
+  body.log-open .orb-ring-host::before { opacity: 0; }
 
   #btnConnect.vpn-orb {
     position: relative; width: 100%; height: 100%; border-radius: 999px; padding: 0; overflow: hidden;
-    border: 1.55px solid rgba(var(--core-rgb), 0.85); color: #FFF; cursor: pointer;
-    background: radial-gradient(circle at 50% 42%, rgba(var(--ac-rgb), 0.34) 0%, rgba(22,12,48,0.95) 54%, #06050D 100%);
-    box-shadow: 0 0 20px rgba(var(--ac-rgb), 0.38), inset 0 0 28px rgba(var(--ac-rgb), 0.28);
-    transition: transform 0.12s ease, border-color 0.28s ease;
+    border: 1.55px solid rgba(var(--core-rgb), 0.88); color: #FFF; cursor: pointer;
+    background: radial-gradient(circle at 50% 42%, rgba(var(--ac-rgb), 0.36) 0%, rgba(22,12,48,0.95) 54%, #06050D 100%);
+    box-shadow: 0 0 20px rgba(var(--ac-rgb), 0.40), inset 0 0 28px rgba(var(--ac-rgb), 0.28);
+    will-change: transform;
   }
-  #btnConnect.vpn-orb:active { transform: scale(0.98); }
   #btnConnect.vpn-orb::before {
-    content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 999px;
+    content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit;
     background: linear-gradient(180deg, #27135E 0%, #130930 100%); opacity: 0; pointer-events: none;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.32s ease;
   }
   body.state-active #btnConnect.vpn-orb::before { background: linear-gradient(180deg, #1E1148 0%, #0F0826 100%); }
-  body.log-open #btnConnect.vpn-orb::before { opacity: 0.84; }
+  body.log-open #btnConnect.vpn-orb::before { opacity: 0.78; }
   body.state-active #btnConnect.vpn-orb {
     border-color: var(--accent-tube);
-    background: radial-gradient(circle at 50% 42%, rgba(var(--mid-rgb), 0.55) 0%, rgba(36,16,86,0.96) 50%, #090517 100%);
-    box-shadow: 0 0 4px rgba(var(--tube-rgb), 0.8), 0 0 28px rgba(var(--mid-rgb), 0.78), inset 0 0 40px rgba(var(--mid-rgb), 0.45);
+    background: radial-gradient(circle at 50% 42%, rgba(var(--mid-rgb), 0.56) 0%, rgba(36,16,86,0.96) 50%, #090517 100%);
+    box-shadow: 0 0 4px rgba(var(--tube-rgb), 0.82), 0 0 28px rgba(var(--mid-rgb), 0.78), inset 0 0 40px rgba(var(--mid-rgb), 0.45);
   }
+
   .orb-bg-facets {
     position: absolute; top: 50%; left: 50%; z-index: 1; width: 484px; height: 264px;
     transform: translate3d(-50%,-50%,0); pointer-events: none; opacity: 0.88;
   }
-  .orb-content {
-    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; padding-bottom: 4px; opacity: 1; transform: scale(1);
-    transition: opacity 0.22s ease 0.14s, transform 0.30s cubic-bezier(0.22,1,0.36,1) 0.10s; pointer-events: none;
+  .lightning-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
   }
-  body.log-open .orb-content { opacity: 0; transform: scale(0.76); transition: opacity 0.12s ease, transform 0.2s ease; }
-  .orb-prism { width: 134px; height: 134px; filter: drop-shadow(0 0 14px rgba(var(--mid-rgb), 0.72)); }
-  .orb-title { font-size: 19px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--text-primary); text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.68); }
 
-  .pill-content {
-    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; opacity: 0; transform: translate3d(0,6px,0) scale(0.92);
-    transition: opacity 0.11s ease, transform 0.18s ease; pointer-events: none;
+  /* Single shared foreground stage — Flip physically glides #connectPower & #connectTitle! */
+  .orb-fg {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding-bottom: 6px;
   }
-  body.log-open .pill-content { opacity: 1; transform: translate3d(0,0,0) scale(1); transition: opacity 0.22s ease 0.15s, transform 0.28s cubic-bezier(0.22,1,0.36,1) 0.13s; }
-  .pill-row { display: inline-flex; align-items: center; gap: 8px; }
-  .pill-power-ico { width: 18px; height: 18px; }
-  .pill-title { font-size: 16px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-primary); }
-  .pill-sub { font-size: 8.5px; font-weight: 700; letter-spacing: 0.9px; color: var(--accent-bright); text-transform: uppercase; }
+  .orb-prism-stage {
+    position: relative; width: 136px; height: 136px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .orb-prism-shell {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    filter: drop-shadow(0 0 14px rgba(var(--mid-rgb), 0.74));
+    will-change: transform, opacity;
+  }
+  /* Shared Power icon: sits dead-center inside triangle hollow in circle mode, glides left of CONNECT in pill mode! */
+  #connectPower {
+    position: relative; z-index: 2;
+    width: 34px; height: 34px; margin-top: 14px;
+    will-change: transform;
+  }
+  .orb-label-group {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    margin-top: 4px;
+  }
+  .orb-title-row {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  #connectTitle {
+    font-size: 19px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase;
+    color: var(--text-primary); text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.72);
+    white-space: nowrap; will-change: transform;
+  }
+  #connectSub {
+    font-size: 8.5px; font-weight: 700; letter-spacing: 0.9px; color: var(--accent-bright);
+    text-transform: uppercase; white-space: nowrap;
+    opacity: 0; height: 0; overflow: hidden;
+  }
 
-  /* Chromebook Desktop Horizontal Hero Layout (1:1 Windows Desktop!) */
-  body.form-chromebook .hero-layout { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: stretch; }
+  /* Target layout when collapsed into Tic-Tac Pill (GSAP Flip smoothly animates INTO this!) */
+  body.log-open .orb-fg {
+    flex-direction: row; padding-bottom: 0; gap: 9px;
+  }
+  body.log-open .orb-prism-stage {
+    width: 22px; height: 22px;
+  }
+  body.log-open .orb-prism-shell {
+    opacity: 0; transform: scale(0.35);
+  }
+  body.log-open #connectPower {
+    width: 21px; height: 21px; margin-top: 0;
+  }
+  body.log-open .orb-label-group {
+    margin-top: 0; align-items: flex-start;
+  }
+  body.log-open #connectTitle {
+    font-size: 16px; letter-spacing: 0.9px;
+  }
+  body.log-open #connectSub {
+    opacity: 0.90; height: auto;
+  }
+
+  /* Chromebook Desktop Horizontal Hero Layout (with 3D Frosted Prism + Cracks + Lightning!) */
+  body.form-chromebook .hero-layout { display: grid; grid-template-columns: 208px 1fr; gap: 14px; align-items: stretch; }
   body.form-chromebook .hero-orb-stage { padding: 0; height: 100%; }
-  body.form-chromebook .orb-ring-host { width: 100% !important; height: 100% !important; min-height: 92px; border-radius: 11px; }
+  body.form-chromebook .orb-ring-host { width: 100% !important; height: 100% !important; min-height: 104px; border-radius: 12px; }
   body.form-chromebook .orb-ring-host::before { display: none; }
-  body.form-chromebook #btnConnect.vpn-orb { border-radius: 11px; }
-  body.form-chromebook #btnConnect.vpn-orb::before { border-radius: 11px; opacity: 0.88; }
-  body.form-chromebook .orb-content { display: none; }
-  body.form-chromebook .pill-content { opacity: 1; transform: none; }
+  body.form-chromebook #btnConnect.vpn-orb { border-radius: 12px; }
+  body.form-chromebook .orb-fg { flex-direction: row; padding-bottom: 0; gap: 9px; padding: 0 12px; }
+  body.form-chromebook .orb-prism-stage { width: 46px !important; height: 46px !important; }
+  body.form-chromebook .orb-prism-shell { opacity: 1 !important; transform: scale(1) !important; }
+  body.form-chromebook #connectPower { width: 13px !important; height: 13px !important; margin-top: 5px !important; }
+  body.form-chromebook .orb-label-group { margin-top: 0; align-items: flex-start; }
+  body.form-chromebook #connectTitle { font-size: 16.5px; letter-spacing: 0.9px; }
+  body.form-chromebook #connectSub { opacity: 0.92; height: auto; }
   body.form-chromebook .code-block { margin-top: 0 !important; display: flex; flex-direction: column; justify-content: center; }
 
   /* Code Well + Inputs */
@@ -230,7 +268,6 @@
   .mini-btn:active, .mini-btn.feedback { color: #FFF; border-color: var(--accent-tube); }
   .mini-btn svg { width: 12px; height: 12px; }
 
-  /* Status Pill */
   .status-pill {
     position: relative; overflow: hidden; display: flex; align-items: center; gap: 9px;
     background: var(--pill-bg); border: 1.3px solid rgba(var(--mid-rgb), 0.42); border-radius: 10px; padding: 10px 11px;
@@ -241,7 +278,7 @@
     background: linear-gradient(90deg, transparent, var(--accent-tube), transparent); opacity: 0;
     transform: translate3d(-100%,0,0);
   }
-  body.state-connecting .status-pill::after { opacity: 1; animation: beam 0.92s linear infinite; }
+  body.state-connecting .status-pill::after { opacity: 1; animation: beam 0.85s linear infinite; }
   @keyframes beam { 0% { transform: translate3d(-100%,0,0); } 100% { transform: translate3d(330%,0,0); } }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; border: 1.7px solid var(--accent-soft); }
   body.state-connecting .dot, body.state-active .dot { background: var(--accent-tube); border-color: var(--accent-tube); box-shadow: 0 0 8px rgba(var(--mid-rgb), 0.8); }
@@ -255,7 +292,6 @@
   }
   .tele-pill.hi { background: var(--telemetry-hi); color: #FFF; border-color: rgba(var(--tube-rgb), 0.65); }
 
-  /* Action Row */
   .row { display: flex; gap: 9px; align-items: center; }
   .btn-sec {
     flex: 1; padding: 11px 8px; border-radius: 10px;
@@ -265,18 +301,16 @@
   }
   .btn-sec svg { width: 14px; height: 14px; color: var(--accent-bright); flex-shrink: 0; }
   .btn-sec:active { border-color: var(--accent-tube); background: linear-gradient(180deg, #20114D 0%, #120A2E 100%); }
-  .log-chevron { width: 11px !important; height: 11px !important; transition: transform 0.28s ease; }
+  .log-chevron { width: 11px !important; height: 11px !important; transition: transform 0.36s cubic-bezier(0.22,1,0.36,1); }
   body.log-open .log-chevron { transform: rotate(180deg); }
   body.form-mobile .chromebook-only { display: none; }
 
-  /* Smooth Console Accordion */
-  .console-drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.32s cubic-bezier(0.22,1,0.36,1); }
-  body.log-open .console-drawer { grid-template-rows: 1fr; }
-  .console-drawer-inner { overflow: hidden; min-height: 0; }
   .console-wrap {
-    display: flex; flex-direction: column; min-height: 220px;
+    display: none; flex-direction: column; min-height: 220px;
     background: rgba(5,5,10,0.96); border: 1.35px solid var(--accent-core); border-radius: 11px; padding: 10px 12px;
+    box-shadow: 0 0 10px rgba(var(--ac-rgb), 0.30);
   }
+  body.log-open .console-wrap { display: flex; }
   .console-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .console {
     flex: 1; min-height: 170px; max-height: 36vh; overflow-y: auto;
@@ -294,15 +328,12 @@
 
 <div class="wrap">
   <div class="caption">
-    <div class="caption-left">
-      <span class="caption-icon"><canvas id="captionIconCanvas" width="96" height="96"></canvas></span>
-      <span class="caption-title">Dromos VPN</span>
-    </div>
-    <span id="ffBadge" class="badge-ff">Android</span>
+    <span class="caption-icon"><canvas id="captionIconCanvas" width="96" height="96"></canvas></span>
+    <span class="caption-title">Dromos VPN</span>
   </div>
 
-  <div id="roleSegment" class="role-segment right">
-    <div class="seg-thumb"></div>
+  <div id="roleSegment" class="role-segment">
+    <div id="segThumb" class="seg-thumb"></div>
     <button id="tabHost" class="seg-btn" type="button">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2,10 10,2.5 18,10" /><polyline points="4.5,9.5 4.5,15.2 6.5,17.2 13.5,17.2 15.5,15.2 15.5,9.5" /></svg>
       <span>Host Device</span>
@@ -316,7 +347,7 @@
   <div class="neon-card hero-card">
     <div class="hero-layout">
       <div class="hero-orb-stage">
-        <div class="orb-ring-host">
+        <div id="orbRingHost" class="orb-ring-host">
           <button id="btnConnect" class="vpn-orb" type="button">
             <svg class="orb-bg-facets" viewBox="-120 -10 484 264" fill="none" aria-hidden="true">
               <polygon points="-120,66 -54,78 -24,72 -24,160 -70,170 -120,164" fill="rgba(var(--facet-rgb),0.44)" stroke="rgba(var(--mid-rgb),0.24)" stroke-width="1" />
@@ -336,39 +367,55 @@
               <polyline points="-116,118 -70,132 -24,72 54,48 146,56 182,-10" stroke="rgba(var(--bright-rgb),0.36)" stroke-width="1.2" />
               <polyline points="-116,86 -54,78 18,154 86,108 158,128 194,104 268,124 308,144 362,132" stroke="rgba(var(--core-rgb),0.32)" stroke-width="1.15" />
             </svg>
-            <span class="orb-content">
-              <svg class="orb-prism" viewBox="0 0 100 100" fill="none">
-                <defs>
-                  <linearGradient id="pL" x1="15%" y1="5%" x2="55%" y2="95%"><stop offset="0%" stop-color="var(--accent-tube)" /><stop offset="52%" stop-color="var(--accent-core)" /><stop offset="100%" stop-color="var(--accent-bright)" /></linearGradient>
-                  <linearGradient id="pR" x1="45%" y1="5%" x2="92%" y2="90%"><stop offset="0%" stop-color="var(--accent-soft)" /><stop offset="55%" stop-color="var(--accent-mid)" /><stop offset="100%" stop-color="var(--accent)" /></linearGradient>
-                  <linearGradient id="pB" x1="8%" y1="80%" x2="92%" y2="80%"><stop offset="0%" stop-color="var(--accent-core)" /><stop offset="48%" stop-color="var(--accent-bright)" /><stop offset="100%" stop-color="var(--accent-mid)" /></linearGradient>
-                  <radialGradient id="pH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="var(--accent-mid)" stop-opacity="0.72" /><stop offset="48%" stop-color="var(--accent)" stop-opacity="0.34" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0" /></radialGradient>
-                  <linearGradient id="pS" gradientUnits="userSpaceOnUse" x1="50" y1="43" x2="50" y2="69"><stop offset="0%" stop-color="var(--accent-bright)" /><stop offset="55%" stop-color="var(--accent-soft)" /><stop offset="100%" stop-color="var(--accent-mid)" /></linearGradient>
-                </defs>
-                <polygon points="50,4 4,86 23,74 50,27" fill="url(#pL)" />
-                <polygon points="50,4 96,86 77,74 50,27" fill="url(#pR)" />
-                <polygon points="4,86 96,86 77,74 23,74" fill="url(#pB)" />
-                <polygon points="50,27 77,74 23,74" fill="rgba(9,7,22,0.92)" />
-                <circle cx="50" cy="56.5" r="19" fill="url(#pH)" />
-                <g transform="translate(50 56) scale(0.95) translate(-50 -56)">
-                  <g stroke="var(--accent-mid)" stroke-opacity="0.52" stroke-width="5.6" stroke-linecap="round"><path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" /><line x1="50" y1="43.5" x2="50" y2="55.2" /></g>
-                  <g stroke="url(#pS)" stroke-width="2.9" stroke-linecap="round"><path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" /><line x1="50" y1="43.5" x2="50" y2="55.2" /></g>
-                </g>
-              </svg>
-              <span class="orb-title js-connect-label">Connect</span>
-            </span>
-            <span class="pill-content">
-              <span class="pill-row">
-                <svg class="pill-power-ico" viewBox="0 0 24 24" fill="none" stroke="var(--accent-tube)" stroke-width="2.2" stroke-linecap="round"><path d="M17.5 6.5a8.2 8.2 0 1 1-11 0" /><line x1="12" y1="2.8" x2="12" y2="11.4" /></svg>
-                <span class="pill-title js-connect-label">Connect</span>
+            <canvas id="lightningCanvas" class="lightning-canvas"></canvas>
+            <!-- Single Shared Foreground: GSAP Flip glides #connectPower & #connectTitle cleanly! -->
+            <span class="orb-fg">
+              <span id="prismStage" class="orb-prism-stage">
+                <svg id="prismShell" class="orb-prism-shell" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="pL" x1="15%" y1="5%" x2="55%" y2="95%"><stop offset="0%" stop-color="var(--accent-tube)" /><stop offset="52%" stop-color="var(--accent-core)" /><stop offset="100%" stop-color="var(--accent-bright)" /></linearGradient>
+                    <linearGradient id="pR" x1="45%" y1="5%" x2="92%" y2="90%"><stop offset="0%" stop-color="var(--accent-soft)" /><stop offset="55%" stop-color="var(--accent-mid)" /><stop offset="100%" stop-color="var(--accent)" /></linearGradient>
+                    <linearGradient id="pB" x1="8%" y1="80%" x2="92%" y2="80%"><stop offset="0%" stop-color="var(--accent-core)" /><stop offset="48%" stop-color="var(--accent-bright)" /><stop offset="100%" stop-color="var(--accent-mid)" /></linearGradient>
+                    <!-- Translucent frosted crystal hollow matching the card background (NOT solid black!) -->
+                    <linearGradient id="pFrost" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(26,20,48,0.56)" /><stop offset="100%" stop-color="rgba(14,11,28,0.66)" /></linearGradient>
+                    <radialGradient id="pH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="var(--accent-mid)" stop-opacity="0.72" /><stop offset="52%" stop-color="var(--accent)" stop-opacity="0.30" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0" /></radialGradient>
+                  </defs>
+                  <polygon points="50,4 4,86 23,74 50,27" fill="url(#pL)" />
+                  <polygon points="50,4 96,86 77,74 50,27" fill="url(#pR)" />
+                  <polygon points="4,86 96,86 77,74 23,74" fill="url(#pB)" />
+                  <polygon points="50,27 77,74 23,74" fill="url(#pFrost)" />
+                  <circle cx="50" cy="56.5" r="19" fill="url(#pH)" />
+                </svg>
+                <svg id="connectPower" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="pS" gradientUnits="userSpaceOnUse" x1="16" y1="4" x2="16" y2="28">
+                      <stop offset="0%" stop-color="var(--accent-bright)" />
+                      <stop offset="55%" stop-color="var(--accent-soft)" />
+                      <stop offset="100%" stop-color="var(--accent-mid)" />
+                    </linearGradient>
+                  </defs>
+                  <g transform="translate(16 16) scale(0.95) translate(-16 -16)">
+                    <g stroke="var(--accent-mid)" stroke-opacity="0.52" stroke-width="5.2" stroke-linecap="round">
+                      <path d="M23.4 10.2a10.4 10.4 0 1 1-14.8 0" />
+                      <line x1="16" y1="4.4" x2="16" y2="15.4" />
+                    </g>
+                    <g stroke="url(#pS)" stroke-width="2.75" stroke-linecap="round">
+                      <path d="M23.4 10.2a10.4 10.4 0 1 1-14.8 0" />
+                      <line x1="16" y1="4.4" x2="16" y2="15.4" />
+                    </g>
+                  </g>
+                </svg>
               </span>
-              <span class="pill-sub js-connect-sub">START REMOTE TUNNEL</span>
+              <span class="orb-label-group">
+                <span id="connectTitle">Connect</span>
+                <span id="connectSub">START REMOTE TUNNEL</span>
+              </span>
             </span>
           </button>
         </div>
       </div>
 
-      <div class="code-block" style="margin-top: 12px;">
+      <div id="codeBlock" class="code-block" style="margin-top: 12px;">
         <span class="lbl">Host 6-Digit Code</span>
         <div class="code-well">
           <input id="codeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
@@ -379,7 +426,7 @@
     </div>
   </div>
 
-  <div class="status-pill">
+  <div id="statusPill" class="status-pill">
     <div id="statusDot" class="dot"></div>
     <div id="statusText" class="status-text">Client Ready • Tap Connect</div>
     <div class="tele-group">
@@ -390,7 +437,7 @@
     </div>
   </div>
 
-  <div class="row">
+  <div id="actionRow" class="row">
     <button id="btnPing" class="btn-sec chromebook-only" type="button">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,10 6,10 8.5,4 11.5,16 14,10 18,10" /></svg>
       <span>Ping Tunnel</span>
@@ -406,19 +453,15 @@
     </button>
   </div>
 
-  <div class="console-drawer">
-    <div class="console-drawer-inner">
-      <div class="console-wrap">
-        <div class="console-head">
-          <span class="lbl" style="margin:0;font-size:10px;color:var(--text-secondary);">Live Tunnel Console</span>
-          <div class="row" style="gap:6px;">
-            <button id="btnCopyLog" class="mini-btn" type="button">Copy</button>
-            <button id="btnClearLog" class="mini-btn" type="button">Clear</button>
-          </div>
-        </div>
-        <div id="consoleLog" class="console"></div>
+  <div id="logCard" class="console-wrap">
+    <div class="console-head">
+      <span class="lbl" style="margin:0;font-size:10px;color:var(--text-secondary);">Live Tunnel Console</span>
+      <div class="row" style="gap:6px;">
+        <button id="btnCopyLog" class="mini-btn" type="button">Copy</button>
+        <button id="btnClearLog" class="mini-btn" type="button">Clear</button>
       </div>
     </div>
+    <div id="consoleLog" class="console"></div>
   </div>
 </div>
 
@@ -426,26 +469,98 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const bridge = window.DromosBridge;
+  if (window.gsap && window.Flip) gsap.registerPlugin(Flip);
+
   const params = new URLSearchParams(location.search);
   let form = params.get("form") || "mobile";
-  let role = "client";
-  let hostCode = "";
-  let clientCode = "";
-  let isConnected = false;
-  let isConnecting = false;
-  let isLogOpen = false;
+  let role = "client", hostCode = "", clientCode = "";
+  let isConnected = false, isConnecting = false, isLogOpen = false;
 
-  // Draw crisp supersampled caption logo
   const capImg = new Image();
   capImg.onload = () => {
-    const c = $("captionIconCanvas");
-    const ctx = c.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    const c = $("captionIconCanvas"), ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     const pad = Math.round(capImg.width * 0.095);
     ctx.drawImage(capImg, pad, pad, capImg.width - pad * 2, capImg.height - pad * 2, 0, 0, 96, 96);
   };
   capImg.src = "logo.png";
+
+  // Procedural Electric Lightning Surge Engine
+  const bolts = [];
+  let nextBoltAt = 0;
+  function spawnBolt(w, h, boost = 1) {
+    const isCircle = (form !== "chromebook" && !isLogOpen);
+    let x1, y1, x2, y2;
+    if (isCircle) {
+      const a1 = Math.random() * Math.PI * 2;
+      const a2 = a1 + (0.9 + Math.random() * 1.9);
+      const r = Math.min(w, h) * 0.5;
+      x1 = w * 0.5 + Math.cos(a1) * r; y1 = h * 0.5 + Math.sin(a1) * r;
+      x2 = w * 0.5 + Math.cos(a2) * r; y2 = h * 0.5 + Math.sin(a2) * r;
+    } else {
+      x1 = Math.random() * w * 0.35; y1 = Math.random() * h;
+      x2 = w * (0.65 + Math.random() * 0.35); y2 = Math.random() * h;
+    }
+    function sub(ax, ay, bx, by, disp, d) {
+      if (d <= 0) return [[ax, ay], [bx, by]];
+      const mx = (ax + bx) * 0.5 + (Math.random() - 0.5) * disp;
+      const my = (ay + by) * 0.5 + (Math.random() - 0.5) * disp;
+      return sub(ax, ay, mx, my, disp * 0.56, d - 1).slice(0, -1).concat(sub(mx, my, bx, by, disp * 0.56, d - 1));
+    }
+    const pts = sub(x1, y1, x2, y2, Math.min(w, h) * 0.30, 4);
+    const branches = [];
+    if (pts.length > 5 && Math.random() < 0.72) {
+      const [bx, by] = pts[2 + Math.floor(Math.random() * (pts.length - 4))];
+      branches.push(sub(bx, by, bx + (Math.random() - 0.5) * 52, by + (Math.random() - 0.5) * 48, 16, 3));
+    }
+    bolts.push({ pts, branches, life: 1, decay: 0.055 / boost, width: 1.45 * boost });
+  }
+  function triggerSurgeBurst() {
+    const c = $("lightningCanvas");
+    if (!c) return;
+    for (let i = 0; i < 4; i++) spawnBolt(c.clientWidth || 230, c.clientHeight || 230, 1.35);
+  }
+  function tickLightning(now) {
+    const c = $("lightningCanvas");
+    if (c) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = c.clientWidth || 230, h = c.clientHeight || 230;
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      }
+      const ctx = c.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      if (now >= nextBoltAt) {
+        if (isConnecting) { spawnBolt(w, h, 1.25); nextBoltAt = now + 180 + Math.random() * 240; }
+        else if (isConnected) { spawnBolt(w, h, 1.05); nextBoltAt = now + 750 + Math.random() * 1100; }
+        else { spawnBolt(w, h, 0.88); nextBoltAt = now + 1700 + Math.random() * 2200; }
+      }
+      const drawSegs = (pts, alpha, lw, color) => {
+        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = lw;
+        ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+      };
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        const b = bolts[i];
+        const a = Math.max(0, b.life) * (0.72 + Math.random() * 0.28);
+        drawSegs(b.pts, a * 0.36, b.width * 4.5, "rgb(139,92,246)");
+        drawSegs(b.pts, a * 0.74, b.width * 2.0, "rgb(216,180,254)");
+        drawSegs(b.pts, a * 0.98, b.width * 0.85, "rgb(255,255,255)");
+        for (const br of b.branches) {
+          drawSegs(br, a * 0.30, b.width * 2.8, "rgb(139,92,246)");
+          drawSegs(br, a * 0.82, b.width * 0.7, "rgb(237,233,254)");
+        }
+        b.life -= b.decay;
+        if (b.life <= 0) bolts.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(tickLightning);
+  }
+  requestAnimationFrame(tickLightning);
 
   function renderBg() {
     const c = $("bgCanvas");
@@ -502,19 +617,17 @@
     return `${h}:${m}:${s}`;
   }
 
-  function applyForm() {
+  function renderUI(animateThumb = false) {
     const isCB = form === "chromebook";
     document.body.classList.toggle("form-chromebook", isCB);
     document.body.classList.toggle("form-mobile", !isCB);
-    $("ffBadge").textContent = isCB ? "Chromebook" : "Android";
-  }
 
-  function renderUI() {
-    applyForm();
     const isHost = role === "server";
-    $("roleSegment").classList.toggle("right", !isHost);
     $("tabHost").classList.toggle("active", isHost);
     $("tabClient").classList.toggle("active", !isHost);
+    if (window.gsap) {
+      gsap.to("#segThumb", { xPercent: isHost ? 0 : 100, duration: animateThumb ? 0.36 : 0, ease: "back.out(1.25)", overwrite: "auto" });
+    }
     $("codeInput").readOnly = isHost;
     $("codeInput").value = isHost ? hostCode : clientCode;
     $("lblCodeAction").textContent = isHost ? "Copy" : "Paste";
@@ -525,10 +638,8 @@
     else if (isConnected) document.body.classList.add("state-active");
     else document.body.classList.add("state-disconnected");
 
-    const title = isConnecting ? "Connecting..." : (isConnected ? "Disconnect" : "Connect");
-    const sub = isConnecting ? "ESTABLISHING LINK..." : (isConnected ? "TUNNEL ACTIVE • TAP TO STOP" : (isHost ? "START HOST TUNNEL" : "START REMOTE TUNNEL"));
-    document.querySelectorAll(".js-connect-label").forEach(el => { el.textContent = title; });
-    document.querySelectorAll(".js-connect-sub").forEach(el => { el.textContent = sub; });
+    $("connectTitle").textContent = isConnecting ? "Connecting..." : (isConnected ? "Disconnect" : "Connect");
+    $("connectSub").textContent = isConnecting ? "ESTABLISHING LINK..." : (isConnected ? "TUNNEL ACTIVE • TAP TO STOP" : (isHost ? "START HOST TUNNEL" : "START REMOTE TUNNEL"));
     if (!isConnected) $("timerChip").classList.add("hidden");
   }
 
@@ -542,14 +653,8 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  $("tabHost").addEventListener("click", () => {
-    if (isConnected || isConnecting) return;
-    role = "server"; bridge && bridge.setRole("server"); renderUI();
-  });
-  $("tabClient").addEventListener("click", () => {
-    if (isConnected || isConnecting) return;
-    role = "client"; bridge && bridge.setRole("client"); renderUI();
-  });
+  $("tabHost").addEventListener("click", () => { if (!isConnected && !isConnecting) { role = "server"; bridge && bridge.setRole("server"); renderUI(true); } });
+  $("tabClient").addEventListener("click", () => { if (!isConnected && !isConnecting) { role = "client"; bridge && bridge.setRole("client"); renderUI(true); } });
   $("codeInput").addEventListener("input", () => {
     if (role !== "client") return;
     clientCode = $("codeInput").value.replace(/\D/g, "").slice(0, 6);
@@ -559,25 +664,48 @@
   $("btnCodeAction").addEventListener("click", () => {
     if (role === "server") {
       bridge && bridge.copyText(hostCode);
-      $("lblCodeAction").textContent = "Copied";
-      $("btnCodeAction").classList.add("feedback");
+      $("lblCodeAction").textContent = "Copied"; $("btnCodeAction").classList.add("feedback");
       setTimeout(() => { $("lblCodeAction").textContent = "Copy"; $("btnCodeAction").classList.remove("feedback"); }, 1200);
     } else {
       bridge && bridge.pasteText();
     }
   });
+  $("btnConnect").addEventListener("pointerdown", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 0.955, duration: 0.12, ease: "power2.out" }); });
+  $("btnConnect").addEventListener("pointerup", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.48, ease: "elastic.out(1, 0.5)" }); });
+  $("btnConnect").addEventListener("pointerleave", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.24, ease: "power2.out" }); });
   $("btnConnect").addEventListener("click", () => {
+    triggerSurgeBurst();
     bridge && bridge.toggleConnect(role, role === "server" ? hostCode : clientCode);
   });
   $("btnPing").addEventListener("click", () => bridge && bridge.pingTunnel());
   $("btnCheckIP").addEventListener("click", () => bridge && bridge.checkPublicIP());
+
+  // Butter-smooth GSAP Flip Shared-Element Circle <-> Tic-Tac Pill Morph!
   $("btnToggleLog").addEventListener("click", () => {
-    const stage = document.querySelector(".hero-orb-stage");
-    const host = document.querySelector(".orb-ring-host");
-    if (stage && host && stage.clientWidth > 0) host.style.setProperty("--pill-w", stage.clientWidth + "px");
+    const flipTargets = ["#orbRingHost", "#connectPower", "#connectTitle", "#codeBlock", "#statusPill", "#actionRow"];
+    const stateSnap = (window.Flip && form !== "chromebook") ? Flip.getState(flipTargets, { props: "fontSize,letterSpacing" }) : null;
     isLogOpen = !isLogOpen;
     document.body.classList.toggle("log-open", isLogOpen);
+
+    if (stateSnap && window.gsap) {
+      Flip.from(stateSnap, {
+        duration: 0.50,
+        ease: "expo.out",
+        prune: true,
+        simple: true
+      });
+      if (isLogOpen) {
+        gsap.to("#prismShell", { scale: 0.35, opacity: 0, duration: 0.24, ease: "power3.in", overwrite: "auto" });
+        gsap.fromTo("#connectSub", { opacity: 0, y: 7 }, { opacity: 0.90, y: 0, duration: 0.34, delay: 0.14, ease: "expo.out", overwrite: "auto" });
+        gsap.fromTo("#logCard", { opacity: 0, y: 18, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.44, delay: 0.08, ease: "expo.out", overwrite: "auto" });
+      } else {
+        gsap.fromTo("#prismShell", { scale: 0.45, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.48, delay: 0.08, ease: "back.out(1.35)", overwrite: "auto" });
+      }
+    } else if (isLogOpen && window.gsap) {
+      gsap.fromTo("#logCard", { opacity: 0, y: 14, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: "expo.out" });
+    }
   });
+
   $("btnCopyLog").addEventListener("click", () => bridge && bridge.copyText($("consoleLog").innerText || ""));
   $("btnClearLog").addEventListener("click", () => { $("consoleLog").innerHTML = ""; bridge && bridge.clearLogs(); });
 
@@ -595,8 +723,9 @@
         $("consoleLog").innerHTML = "";
         msg.logs.forEach(l => appendLog(l.line, l.kind || ""));
       }
-      renderUI();
+      renderUI(false);
     } else if (msg.type === "state") {
+      const roleChanged = msg.role && msg.role !== role;
       if (msg.role) role = msg.role;
       if (msg.hostCode) hostCode = msg.hostCode;
       if (typeof msg.clientCode === "string") clientCode = msg.clientCode;
@@ -605,7 +734,7 @@
       if (msg.status) $("statusText").textContent = msg.status;
       $("statusDot").className = msg.isErr ? "dot err" : "dot";
       if (msg.vip) $("vipChip").textContent = msg.vip;
-      renderUI();
+      renderUI(roleChanged);
     } else if (msg.type === "log") {
       appendLog(msg.line, msg.kind || "");
     } else if (msg.type === "uptime") {
@@ -619,17 +748,14 @@
     } else if (msg.type === "clipboard") {
       const digits = (msg.text || "").replace(/\D/g, "").slice(0, 6);
       if (digits) {
-        clientCode = digits;
-        $("codeInput").value = digits;
-        bridge && bridge.saveClientCode(digits);
-        $("lblCodeAction").textContent = "Pasted";
-        $("btnCodeAction").classList.add("feedback");
+        clientCode = digits; $("codeInput").value = digits; bridge && bridge.saveClientCode(digits);
+        $("lblCodeAction").textContent = "Pasted"; $("btnCodeAction").classList.add("feedback");
         setTimeout(() => { $("lblCodeAction").textContent = "Paste"; $("btnCodeAction").classList.remove("feedback"); }, 1200);
       }
     }
   };
 
-  renderUI();
+  renderUI(false);
   bridge && bridge.ready();
 })();
 </script>

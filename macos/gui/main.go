@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-//go:embed ui.html logo.png
+//go:embed ui.html logo.png gsap.min.js Flip.min.js
 var embeddedUI embed.FS
 
 type appState struct {
@@ -511,9 +511,20 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/logo.png" {
+		switch r.URL.Path {
+		case "/logo.png":
 			data, _ := embeddedUI.ReadFile("logo.png")
 			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write(data)
+			return
+		case "/gsap.min.js":
+			data, _ := embeddedUI.ReadFile("gsap.min.js")
+			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+			_, _ = w.Write(data)
+			return
+		case "/Flip.min.js":
+			data, _ := embeddedUI.ReadFile("Flip.min.js")
+			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 			_, _ = w.Write(data)
 			return
 		}
