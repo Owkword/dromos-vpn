@@ -483,14 +483,14 @@
     }
   }
 
-  /* Subtle faceted obsidian lattice etched inside the orb background */
+  /* Cracked-obsidian shard texture inside the orb */
   .orb-bg-facets {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
-    opacity: 0.55;
+    opacity: 0.78;
     transition: opacity 0.28s ease;
   }
   body.log-open .orb-bg-facets { opacity: 0; }
@@ -511,23 +511,25 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    transition: gap 0.3s ease;
+    gap: 10px;
+    margin-top: -6px;
+    transition: gap 0.3s ease, margin-top 0.3s ease;
   }
   body.log-open #btnConnect.vpn-orb .orb-main {
     flex-direction: row;
     gap: 9px;
+    margin-top: 0;
   }
 
-  /* Sharp Dromos Delta-Prism Reactor Emblem */
+  /* Bigger Sharp Dromos Delta-Prism Reactor Emblem */
   #btnConnect.vpn-orb .orb-prism {
-    width: 96px;
-    height: 96px;
-    filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.78)) drop-shadow(0 0 3px rgba(237, 233, 254, 0.55));
+    width: 126px;
+    height: 126px;
+    filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.82)) drop-shadow(0 0 3px rgba(237, 233, 254, 0.60));
     transition: width 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1), filter 0.28s ease, transform 0.28s ease;
   }
   body.state-active #btnConnect.vpn-orb .orb-prism {
-    filter: drop-shadow(0 0 20px rgba(167, 139, 250, 1)) drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
+    filter: drop-shadow(0 0 22px rgba(167, 139, 250, 1)) drop-shadow(0 0 5px rgba(255, 255, 255, 0.88));
   }
   body.log-open #btnConnect.vpn-orb .orb-prism {
     width: 22px;
@@ -551,12 +553,12 @@
   #btnConnect.vpn-orb .btn-title-text {
     position: relative;
     z-index: 1;
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
-    letter-spacing: 1.6px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: #F6F4FF;
-    text-shadow: 0 0 12px rgba(139, 92, 246, 0.65);
+    text-shadow: 0 0 14px rgba(139, 92, 246, 0.72);
     transition: font-size 0.3s ease, letter-spacing 0.3s ease;
   }
   body.log-open #btnConnect.vpn-orb .btn-title-text {
@@ -564,68 +566,21 @@
     letter-spacing: 0.9px;
   }
 
+  /* Keep the circular orb clean (triangle + power + CONNECT only); show sub-label only in compact tic-tac pill */
   #btnConnect.vpn-orb .btn-sub {
     position: relative;
     z-index: 1;
-    font-size: 9px;
-    letter-spacing: 1.3px;
-    color: var(--accent-bright);
-    opacity: 0.88;
-    transition: font-size 0.3s ease, opacity 0.25s ease;
-  }
-  body.log-open #btnConnect.vpn-orb .btn-sub {
     font-size: 8.5px;
     letter-spacing: 0.9px;
-  }
-
-  /* Bottom Telemetry Specs Strip (fills dead space cleanly when Live Tunnel is closed) */
-  .spec-strip {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: auto;
-    padding-top: 12px;
-    opacity: 1;
-    transform: translateY(0);
-    transition: opacity 0.22s ease, transform 0.22s ease, max-height 0.22s ease, padding 0.22s ease;
-  }
-  body.log-open .spec-strip {
-    opacity: 0;
-    transform: translateY(6px);
-    max-height: 0;
-    padding-top: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .spec-tile {
-    background: rgba(9, 9, 19, 0.88);
-    border: 1px solid rgba(139, 92, 246, 0.30);
-    border-radius: 10px;
-    padding: 9px 8px;
-    text-align: center;
-    box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.06);
-  }
-  .spec-tile .sk {
-    display: block;
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    margin-bottom: 3px;
-  }
-  .spec-tile .sv {
-    display: block;
-    font-family: ui-monospace, "SF Mono", Consolas, monospace;
-    font-size: 11px;
-    font-weight: 700;
     color: var(--accent-bright);
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: opacity 0.22s ease, max-height 0.26s ease;
   }
-  body.state-active .spec-tile {
-    border-color: rgba(196, 181, 253, 0.45);
-  }
-  body.state-active .spec-tile .sv {
-    color: #EDE9FE;
+  body.log-open #btnConnect.vpn-orb .btn-sub {
+    opacity: 0.90;
+    max-height: 18px;
   }
 
   /* Exact Windows GoldButton (Setup install button + base hero styles) */
@@ -1193,30 +1148,34 @@
       <div class="hero-orb-stage">
         <div class="orb-ring-host">
           <button id="btnConnect" class="btn-hero vpn-orb primary-fill" type="button">
-            <!-- Subtle cracked obsidian geometric lattice etched inside the orb -->
+            <!-- Cracked obsidian crystal shard texture matching background (asymmetric facets) -->
             <svg class="orb-bg-facets" viewBox="0 0 244 244" fill="none" aria-hidden="true">
-              <polygon points="122,10 222,184 22,184" stroke="rgba(139,92,246,0.18)" stroke-width="1" />
-              <polygon points="122,234 218,64 26,64" stroke="rgba(124,58,237,0.11)" stroke-width="1" />
-              <line x1="122" y1="10" x2="122" y2="234" stroke="rgba(167,139,250,0.09)" stroke-width="1" />
-              <line x1="22" y1="184" x2="218" y2="64" stroke="rgba(167,139,250,0.09)" stroke-width="1" />
-              <line x1="222" y1="184" x2="26" y2="64" stroke="rgba(167,139,250,0.09)" stroke-width="1" />
-              <circle cx="122" cy="122" r="108" stroke="rgba(196,181,253,0.16)" stroke-width="1" stroke-dasharray="4 10" />
+              <polygon points="0,78 58,42 86,104 18,142" fill="rgba(26,18,52,0.42)" stroke="rgba(139,92,246,0.20)" stroke-width="1" />
+              <polygon points="58,42 134,8 152,66 86,104" fill="rgba(19,14,38,0.46)" stroke="rgba(124,58,237,0.16)" stroke-width="1" />
+              <polygon points="134,8 214,48 192,116 152,66" fill="rgba(32,20,64,0.38)" stroke="rgba(167,139,250,0.22)" stroke-width="1" />
+              <polygon points="214,48 244,132 184,166 192,116" fill="rgba(17,12,34,0.45)" stroke="rgba(124,58,237,0.18)" stroke-width="1" />
+              <polygon points="18,142 86,104 114,186 38,214" fill="rgba(22,15,44,0.42)" stroke="rgba(139,92,246,0.18)" stroke-width="1" />
+              <polygon points="184,166 238,204 156,240 114,186" fill="rgba(28,17,56,0.40)" stroke="rgba(167,139,250,0.20)" stroke-width="1" />
+              <polygon points="38,214 114,186 156,240 76,244" fill="rgba(14,10,28,0.48)" stroke="rgba(124,58,237,0.15)" stroke-width="1" />
+              <!-- Subtle obsidian neon fracture glints -->
+              <polyline points="20,76 58,42 134,12" stroke="rgba(216,180,254,0.34)" stroke-width="1.2" />
+              <polyline points="192,116 184,166 226,196" stroke="rgba(167,139,250,0.28)" stroke-width="1.1" />
             </svg>
             <span class="orb-main">
-              <!-- Official Dromos Delta-Prism Reactor Emblem -->
+              <!-- Large Sharp Dromos Delta-Prism Reactor Emblem -->
               <svg class="orb-prism" viewBox="0 0 100 100" fill="none">
                 <!-- Outer beveled Delta triangle -->
-                <polygon class="prism-core-fill" points="50,8 92,82 8,82" stroke="#EDE9FE" stroke-width="2.8" stroke-linejoin="miter" />
+                <polygon class="prism-core-fill" points="50,6 94,84 6,84" stroke="#EDE9FE" stroke-width="2.6" stroke-linejoin="miter" />
                 <!-- Inner glowing amethyst prism triangle -->
-                <polygon points="50,23 79,74 21,74" stroke="#A78BFA" stroke-width="1.6" stroke-linejoin="miter" fill="rgba(13,8,32,0.72)" />
+                <polygon points="50,21 81,76 19,76" stroke="#A78BFA" stroke-width="1.6" stroke-linejoin="miter" fill="rgba(10,7,24,0.78)" />
                 <!-- Facet ridge lines echoing logo.png -->
-                <line x1="50" y1="8" x2="50" y2="23" stroke="#D8B4FE" stroke-width="1.6" />
-                <line x1="92" y1="82" x2="79" y2="74" stroke="#D8B4FE" stroke-width="1.6" />
-                <line x1="8" y1="82" x2="21" y2="74" stroke="#D8B4FE" stroke-width="1.6" />
-                <!-- Precision Power Core nested inside the Delta prism -->
-                <g class="prism-power" stroke="#EDE9FE" stroke-width="2.8" stroke-linecap="round">
-                  <path d="M57.5 47.5a10.5 10.5 0 1 1-15 0" />
-                  <line x1="50" y1="42" x2="50" y2="53" />
+                <line x1="50" y1="6" x2="50" y2="21" stroke="#D8B4FE" stroke-width="1.6" />
+                <line x1="94" y1="84" x2="81" y2="76" stroke="#D8B4FE" stroke-width="1.6" />
+                <line x1="6" y1="84" x2="19" y2="76" stroke="#D8B4FE" stroke-width="1.6" />
+                <!-- Crisp Power Core nested cleanly inside the Delta prism -->
+                <g class="prism-power" stroke="#EDE9FE" stroke-width="2.9" stroke-linecap="round">
+                  <path d="M58.5 48.5a11.8 11.8 0 1 1-17 0" />
+                  <line x1="50" y1="42" x2="50" y2="54.5" />
                 </g>
               </svg>
               <span id="btnConnectLabel" class="btn-title-text">Connect</span>
@@ -1291,22 +1250,6 @@
         </div>
       </div>
       <div id="consoleLog" class="console"></div>
-    </div>
-
-    <!-- Sleek Obsidian Telemetry Footer Strip (fills space cleanly when console is closed) -->
-    <div class="spec-strip" aria-label="Tunnel specifications">
-      <div class="spec-tile">
-        <span class="sk">Cipher</span>
-        <span class="sv">AES-256-GCM</span>
-      </div>
-      <div class="spec-tile">
-        <span class="sk">DNS Mode</span>
-        <span class="sv">AUTO-DNS</span>
-      </div>
-      <div class="spec-tile">
-        <span class="sk">Roaming</span>
-        <span class="sv">MOBIKE</span>
-      </div>
     </div>
   </section>
 </div>
