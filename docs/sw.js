@@ -1,13 +1,11 @@
 // Dromos VPN Offline-First Service Worker (v6)
 // Network-first with cache: "no-store" so online updates appear immediately on first reopen,
 // with instant offline cache fallback when github.io is blocked (e.g., school Wi-Fi) or offline.
-const CACHE_NAME = "dromos-vpn-offline-v21";
+const CACHE_NAME = "dromos-vpn-offline-v22";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./assets/logo.png",
-  "./assets/gsap.min.js",
-  "./assets/Flip.min.js"
+  "./assets/logo.png"
 ];
 
 self.addEventListener("install", (event) => {

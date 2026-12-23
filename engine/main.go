@@ -441,8 +441,6 @@ func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, activeCode, ios
 			w.Header().Set("Content-Type", "image/png")
 		} else if strings.HasSuffix(name, ".ttf") {
 			w.Header().Set("Content-Type", "font/ttf")
-		} else if strings.HasSuffix(name, ".js") {
-			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		}
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Cache-Control", "public, max-age=86400")

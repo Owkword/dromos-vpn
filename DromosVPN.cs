@@ -218,7 +218,6 @@ public class DromosVPNApp : DromosForm
         btnConnect.SubText = "START HOME HOST";
         btnConnect.Kind = GoldKind.Primary;
         btnConnect.IconKind = ButtonIcon.Power;
-        btnConnect.HeroPrism = true;
         btnConnect.BehindColor = Theme.Hex(0x0D0D19);
         btnConnect.CornerRadius = 10f;
         btnConnect.Bounds = Theme.R(28, 82, 236, 92);
@@ -787,7 +786,6 @@ public class DromosVPNApp : DromosForm
         float pulse01 = 0.5f + 0.5f * (float)Math.Sin(breathPhase);
 
         btnConnect.GlowPulse = pulse01;
-        btnConnect.StepLightning(dt, visualState == TunnelVisualState.Connecting ? 2 : (visualState == TunnelVisualState.Active ? 1 : 0));
         roleSwitch.GlowPulse = pulse01;
 
         if (visualState == TunnelVisualState.Connecting) { sweepPhase = (sweepPhase + dt * 1.15f) % 1f; btnConnect.ShimmerPhase = sweepPhase; }
@@ -1193,7 +1191,6 @@ public class DromosVPNApp : DromosForm
 
     private void BtnConnect_Click(object sender, EventArgs e)
     {
-        btnConnect.TriggerLightningBurst();
         if (tunnelRunning || (!isServerMode && desiredClientReconnect)) { StopTunnel(false); return; }
         StartTunnelInternal(false);
     }
@@ -4471,7 +4468,6 @@ namespace DromosUI
     {
         private GoldKind kind = GoldKind.Secondary;
         private ButtonIcon iconKind = ButtonIcon.None;
-        private bool heroPrism = false;
         private string subText = "";
         private Color behindColor = Color.Empty;
         private float cornerRadius = 10f;
@@ -4485,274 +4481,13 @@ namespace DromosUI
         private float shimmerPhase = -1f;
         private System.Windows.Forms.Timer hoverTimer;
 
-        private sealed class LightningBolt
-        {
-            public PointF[] Pts;
-            public List<PointF[]> Branches;
-            public float Life;
-            public float Decay;
-            public float Width;
-        }
-        private readonly List<LightningBolt> bolts = new List<LightningBolt>();
-        private readonly Random boltRng = new Random();
-        private float nextBoltTimer = 0.6f;
-
         public GoldKind Kind { get { return kind; } set { kind = value; Invalidate(); } }
         public ButtonIcon IconKind { get { return iconKind; } set { iconKind = value; Invalidate(); } }
-        public bool HeroPrism { get { return heroPrism; } set { heroPrism = value; Invalidate(); } }
         public string SubText { get { return subText; } set { subText = value ?? ""; Invalidate(); } }
         public Color BehindColor { get { return behindColor; } set { behindColor = value; Invalidate(); } }
         public float CornerRadius { get { return cornerRadius; } set { cornerRadius = value; Invalidate(); } }
         public float ShimmerPhase { get { return shimmerPhase; } set { shimmerPhase = value; Invalidate(); } }
         public float GlowPulse { get { return glowPulse; } set { glowPulse = value; Invalidate(); } }
-
-        private void SampleRimPoint(float u, RectangleF r, float cr, out float px, out float py, out float nx, out float ny)
-        {
-            u = u - (float)Math.Floor(u);
-            float rad = Math.Min(cr, Math.Min(r.Width * 0.5f, r.Height * 0.5f));
-            float sw = Math.Max(0f, r.Width - 2f * rad);
-            float sh = Math.Max(0f, r.Height - 2f * rad);
-            float q = (float)(Math.PI * 0.5 * rad);
-            float total = 2f * sw + 2f * sh + 4f * q;
-            float d = u * total;
-            float xL = r.X + rad, xR = r.Right - rad, yT = r.Y + rad, yB = r.Bottom - rad;
-            if (d < sw) { px = xL + d; py = r.Y; nx = 0f; ny = -1f; return; }
-            d -= sw;
-            if (d < q) { float a = (float)(-Math.PI * 0.5 + (d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xR + nx * rad; py = yT + ny * rad; return; }
-            d -= q;
-            if (d < sh) { px = r.Right; py = yT + d; nx = 1f; ny = 0f; return; }
-            d -= sh;
-            if (d < q) { float a = (float)((d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xR + nx * rad; py = yB + ny * rad; return; }
-            d -= q;
-            if (d < sw) { px = xR - d; py = r.Bottom; nx = 0f; ny = 1f; return; }
-            d -= sw;
-            if (d < q) { float a = (float)(Math.PI * 0.5 + (d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xL + nx * rad; py = yB + ny * rad; return; }
-            d -= q;
-            if (d < sh) { px = r.X; py = yB - d; nx = -1f; ny = 0f; return; }
-            d -= sh;
-            { float a = (float)(Math.PI + (d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xL + nx * rad; py = yT + ny * rad; }
-        }
-
-        private void SpawnBolt(float boost)
-        {
-            float s = Theme.Scale;
-            float pad = 10f * s;
-            RectangleF r = new RectangleF(pad, pad, Math.Max(40f, Width - pad * 2f), Math.Max(30f, Height - pad * 2f));
-            float cr = cornerRadius * s;
-            float startU = (float)boltRng.NextDouble();
-            float span = 0.14f + (float)boltRng.NextDouble() * 0.16f;
-            int steps = 18;
-            List<PointF> mainPts = new List<PointF>();
-            LightningBolt b = new LightningBolt();
-            b.Branches = new List<PointF[]>();
-            float maxLift = (5.5f + (float)boltRng.NextDouble() * 3.8f) * boost * s;
-            float prevLift = 0f;
-            for (int i = 0; i <= steps; i++)
-            {
-                float t = i / (float)steps;
-                float env = (float)Math.Sin(Math.PI * t);
-                float px, py, nx, ny;
-                SampleRimPoint(startU + span * t, r, cr, out px, out py, out nx, out ny);
-                float target = env * (1.2f * s + (float)boltRng.NextDouble() * maxLift);
-                float lift = (i == 0 || i == steps) ? 0.5f : (prevLift * 0.35f + target * 0.65f);
-                prevLift = lift;
-                float ex = px + nx * lift, ey = py + ny * lift;
-                mainPts.Add(new PointF(ex, ey));
-                if (i > 4 && i < steps - 4 && b.Branches.Count < 2 && boltRng.NextDouble() < 0.22)
-                {
-                    List<PointF> br = new List<PointF>();
-                    br.Add(new PointF(ex, ey));
-                    float bx = ex, by = ey;
-                    float dir = boltRng.NextDouble() < 0.5 ? 1f : -1f;
-                    float tx = -ny * dir, ty = nx * dir;
-                    for (int k = 1; k <= 3; k++)
-                    {
-                        bx += (nx * (2.0f + (float)boltRng.NextDouble() * 1.6f) + tx * ((float)boltRng.NextDouble() * 2.2f)) * s;
-                        by += (ny * (2.0f + (float)boltRng.NextDouble() * 1.6f) + ty * ((float)boltRng.NextDouble() * 2.2f)) * s;
-                        br.Add(new PointF(bx, by));
-                    }
-                    b.Branches.Add(br.ToArray());
-                }
-            }
-            b.Pts = mainPts.ToArray();
-            b.Life = 1f;
-            b.Decay = 2.9f / Math.Max(0.5f, boost);
-            b.Width = 0.95f * boost * s;
-            bolts.Add(b);
-            if (bolts.Count > 10) bolts.RemoveAt(0);
-        }
-
-        public void TriggerLightningBurst()
-        {
-            if (!heroPrism) return;
-            for (int i = 0; i < 4; i++) SpawnBolt(1.35f);
-            Invalidate();
-        }
-
-        public void StepLightning(float dt, int intensity)
-        {
-            if (!heroPrism) return;
-            nextBoltTimer -= dt;
-            if (nextBoltTimer <= 0f)
-            {
-                if (intensity >= 2) { SpawnBolt(1.25f); nextBoltTimer = 0.16f + (float)boltRng.NextDouble() * 0.22f; }
-                else if (intensity == 1) { SpawnBolt(1.05f); nextBoltTimer = 0.72f + (float)boltRng.NextDouble() * 0.95f; }
-                else { SpawnBolt(0.88f); nextBoltTimer = 1.55f + (float)boltRng.NextDouble() * 1.95f; }
-            }
-            for (int i = bolts.Count - 1; i >= 0; i--)
-            {
-                bolts[i].Life -= dt * bolts[i].Decay;
-                if (bolts[i].Life <= 0f) bolts.RemoveAt(i);
-            }
-            if (bolts.Count > 0) Invalidate();
-        }
-
-        private void PaintHeroObsidianFacets(Graphics g, RectangleF r)
-        {
-            float x = r.X, y = r.Y, w = r.Width, h = r.Height;
-            PointF[][] shards = new PointF[][] {
-                new PointF[] { new PointF(x, y), new PointF(x + w * 0.28f, y), new PointF(x + w * 0.20f, y + h * 0.55f), new PointF(x, y + h * 0.70f) },
-                new PointF[] { new PointF(x + w * 0.28f, y), new PointF(x + w * 0.62f, y), new PointF(x + w * 0.50f, y + h * 0.52f), new PointF(x + w * 0.20f, y + h * 0.55f) },
-                new PointF[] { new PointF(x + w * 0.62f, y), new PointF(x + w, y), new PointF(x + w, y + h * 0.62f), new PointF(x + w * 0.74f, y + h * 0.58f), new PointF(x + w * 0.50f, y + h * 0.52f) },
-                new PointF[] { new PointF(x, y + h * 0.70f), new PointF(x + w * 0.20f, y + h * 0.55f), new PointF(x + w * 0.44f, y + h), new PointF(x, y + h) },
-                new PointF[] { new PointF(x + w * 0.20f, y + h * 0.55f), new PointF(x + w * 0.50f, y + h * 0.52f), new PointF(x + w * 0.74f, y + h * 0.58f), new PointF(x + w * 0.64f, y + h), new PointF(x + w * 0.44f, y + h) },
-                new PointF[] { new PointF(x + w * 0.74f, y + h * 0.58f), new PointF(x + w, y + h * 0.62f), new PointF(x + w, y + h), new PointF(x + w * 0.64f, y + h) }
-            };
-            Color[] fills = new Color[] {
-                Color.FromArgb(95, 24, 15, 52),
-                Color.FromArgb(105, 34, 21, 72),
-                Color.FromArgb(90, 28, 17, 60),
-                Color.FromArgb(108, 22, 13, 46),
-                Color.FromArgb(88, 30, 18, 66),
-                Color.FromArgb(105, 24, 14, 50)
-            };
-            using (Pen edgePen = new Pen(Color.FromArgb(62, 167, 139, 250), 1f))
-            {
-                for (int i = 0; i < shards.Length; i++)
-                {
-                    using (SolidBrush sb = new SolidBrush(fills[i])) g.FillPolygon(sb, shards[i]);
-                    g.DrawPolygon(edgePen, shards[i]);
-                }
-            }
-            using (Pen crack1 = new Pen(Color.FromArgb(92, 216, 180, 254), 1.15f))
-            using (Pen crack2 = new Pen(Color.FromArgb(74, 196, 181, 253), 1.0f))
-            {
-                g.DrawLines(crack1, new PointF[] {
-                    new PointF(x, y + h * 0.70f),
-                    new PointF(x + w * 0.20f, y + h * 0.55f),
-                    new PointF(x + w * 0.50f, y + h * 0.52f),
-                    new PointF(x + w * 0.62f, y)
-                });
-                g.DrawLines(crack2, new PointF[] {
-                    new PointF(x + w * 0.20f, y + h * 0.55f),
-                    new PointF(x + w * 0.44f, y + h),
-                    new PointF(x + w * 0.74f, y + h * 0.58f),
-                    new PointF(x + w, y + h * 0.62f)
-                });
-            }
-        }
-
-        private void PaintHeroLightning(Graphics g)
-        {
-            if (bolts.Count == 0) return;
-            for (int i = 0; i < bolts.Count; i++)
-            {
-                LightningBolt b = bolts[i];
-                if (b.Pts == null || b.Pts.Length < 2) continue;
-                float flicker = 0.72f + (float)boltRng.NextDouble() * 0.28f;
-                float a = Math.Max(0f, Math.Min(1f, b.Life * flicker));
-                using (Pen pOuter = new Pen(Color.FromArgb((int)(a * 96), 139, 92, 246), b.Width * 4.2f))
-                using (Pen pMid = new Pen(Color.FromArgb((int)(a * 195), 216, 180, 254), b.Width * 1.9f))
-                using (Pen pCore = new Pen(Color.FromArgb((int)(a * 250), 255, 255, 255), Math.Max(0.85f, b.Width * 0.8f)))
-                {
-                    pOuter.LineJoin = LineJoin.Round; pOuter.StartCap = LineCap.Round; pOuter.EndCap = LineCap.Round;
-                    pMid.LineJoin = LineJoin.Round; pMid.StartCap = LineCap.Round; pMid.EndCap = LineCap.Round;
-                    pCore.LineJoin = LineJoin.Round; pCore.StartCap = LineCap.Round; pCore.EndCap = LineCap.Round;
-                    g.DrawLines(pOuter, b.Pts);
-                    g.DrawLines(pMid, b.Pts);
-                    g.DrawLines(pCore, b.Pts);
-                    for (int bi = 0; bi < b.Branches.Count; bi++)
-                    {
-                        PointF[] br = b.Branches[bi];
-                        if (br != null && br.Length >= 2)
-                        {
-                            using (Pen bOuter = new Pen(Color.FromArgb((int)(a * 78), 139, 92, 246), b.Width * 2.5f))
-                            using (Pen bCore = new Pen(Color.FromArgb((int)(a * 215), 237, 233, 254), Math.Max(0.7f, b.Width * 0.65f)))
-                            {
-                                bOuter.LineJoin = LineJoin.Round; bCore.LineJoin = LineJoin.Round;
-                                g.DrawLines(bOuter, br);
-                                g.DrawLines(bCore, br);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        private void PaintHeroLogoPrism(Graphics g, float cx, float cy, float size)
-        {
-            float ox = cx - size / 2f;
-            float oy = cy - size / 2f;
-            float sc = size / 100f;
-            Func<float, float, PointF> P = delegate(float px, float py) { return new PointF(ox + px * sc, oy + py * sc); };
-
-            PointF topO = P(50f, 4f), leftO = P(4f, 86f), rightO = P(96f, 86f);
-            PointF topI = P(50f, 27f), leftI = P(23f, 74f), rightI = P(77f, 74f);
-
-            // Soft prism outer violet drop glow
-            using (GraphicsPath haloPath = new GraphicsPath())
-            {
-                haloPath.AddEllipse(cx - size * 0.56f, cy - size * 0.52f, size * 1.12f, size * 1.12f);
-                using (PathGradientBrush pgb = new PathGradientBrush(haloPath))
-                {
-                    pgb.CenterColor = Color.FromArgb(115, 139, 92, 246);
-                    pgb.SurroundColors = new Color[] { Color.FromArgb(0, 124, 58, 237) };
-                    g.FillPath(pgb, haloPath);
-                }
-            }
-
-            // 3D beveled faces matching logo.png
-            using (LinearGradientBrush bL = new LinearGradientBrush(topO, leftO, Theme.AccentTube, Theme.AccentBright))
-                g.FillPolygon(bL, new PointF[] { topO, leftO, leftI, topI });
-            using (LinearGradientBrush bR = new LinearGradientBrush(topO, rightO, Theme.AccentSoft, Theme.Accent))
-                g.FillPolygon(bR, new PointF[] { topO, rightO, rightI, topI });
-            using (LinearGradientBrush bB = new LinearGradientBrush(leftO, rightO, Theme.AccentCore, Theme.AccentMid))
-                g.FillPolygon(bB, new PointF[] { leftO, rightO, rightI, leftI });
-
-            // Translucent frosted glass triangle hollow (NOT solid black!)
-            RectangleF frostRect = new RectangleF(ox + 20f * sc, oy + 24f * sc, 60f * sc, 54f * sc);
-            using (LinearGradientBrush bFrost = new LinearGradientBrush(frostRect, Color.FromArgb(148, 26, 20, 48), Color.FromArgb(172, 14, 11, 28), 90f))
-                g.FillPolygon(bFrost, new PointF[] { topI, rightI, leftI });
-            using (Pen rimPen = new Pen(Color.FromArgb(52, 237, 233, 254), Math.Max(0.75f, 0.8f * sc)))
-                g.DrawPolygon(rimPen, new PointF[] { topI, rightI, leftI });
-
-            // Glowing violet Power core inside the frosted hollow
-            using (GraphicsPath coreHalo = new GraphicsPath())
-            {
-                coreHalo.AddEllipse(ox + 32f * sc, oy + 38f * sc, 36f * sc, 36f * sc);
-                using (PathGradientBrush pgb = new PathGradientBrush(coreHalo))
-                {
-                    pgb.CenterColor = Color.FromArgb(165, 139, 92, 246);
-                    pgb.SurroundColors = new Color[] { Color.FromArgb(0, 124, 58, 237) };
-                    g.FillPath(pgb, coreHalo);
-                }
-            }
-
-            float pCx = ox + 50f * sc;
-            float pCy = oy + 57.5f * sc;
-            float pR = 9.8f * sc;
-            RectangleF arcR = new RectangleF(pCx - pR, pCy - pR, pR * 2f, pR * 2f);
-            using (Pen glowPen = new Pen(Color.FromArgb(135, 139, 92, 246), Math.Max(2.2f, 4.4f * sc)))
-            using (Pen crispPen = new Pen(Theme.AccentTube, Math.Max(1.3f, 2.35f * sc)))
-            {
-                glowPen.StartCap = LineCap.Round; glowPen.EndCap = LineCap.Round;
-                crispPen.StartCap = LineCap.Round; crispPen.EndCap = LineCap.Round;
-                g.DrawArc(glowPen, arcR, -52f, 284f);
-                g.DrawLine(glowPen, pCx, pCy - pR * 1.12f, pCx, pCy - pR * 0.06f);
-                g.DrawArc(crispPen, arcR, -52f, 284f);
-                g.DrawLine(crispPen, pCx, pCy - pR * 1.12f, pCx, pCy - pR * 0.06f);
-            }
-        }
 
         public GoldButton()
         {
@@ -4808,7 +4543,7 @@ namespace DromosUI
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             float s = Theme.Scale;
-            float pad = (heroPrism ? 10f : 6f) * s;
+            float pad = 6f * s;
             RectangleF r = new RectangleF(pad, pad, Width - pad * 2f, Height - pad * 2f);
             float radius = cornerRadius * s;
 
@@ -4819,26 +4554,6 @@ namespace DromosUI
             if (!Enabled)
             {
                 top = Theme.DisabledFill; bottom = Theme.DisabledFill; text = Theme.TextDisabled;
-            }
-            else if (heroPrism)
-            {
-                float lum = Math.Min(1f, hoverMix * 0.55f + glowPulse * 0.35f);
-                if (kind == GoldKind.Danger)
-                {
-                    if (down) { top = Theme.Hex(0x220F52); bottom = Theme.Hex(0x0D0720); }
-                    else { top = Theme.LerpColor(Theme.Hex(0x211052), Theme.Hex(0x341782), lum); bottom = Theme.LerpColor(Theme.Hex(0x0C071E), Theme.Hex(0x160B3A), lum); }
-                    text = Color.White;
-                    neonPower = 0.85f + 0.40f * glowPulse + 0.22f * hoverMix;
-                    hotCore = true;
-                }
-                else
-                {
-                    if (down) { top = Theme.Hex(0x1D0F47); bottom = Theme.Hex(0x0B061C); }
-                    else { top = Theme.LerpColor(Theme.Hex(0x251359), Theme.Hex(0x3A1D85), lum); bottom = Theme.LerpColor(Theme.Hex(0x0E0824), Theme.Hex(0x180D3E), lum); }
-                    text = Color.White;
-                    neonPower = 0.52f + 0.42f * glowPulse + 0.25f * hoverMix;
-                    hotCore = (hoverMix > 0.35f);
-                }
             }
             else if (kind == GoldKind.Primary)
             {
@@ -4871,23 +4586,9 @@ namespace DromosUI
                 }
             }
 
-            if (heroPrism)
-            {
-                // Paint outer-perimeter electric corona strictly OUTSIDE the button body (behind fill!)
-                PaintHeroLightning(g);
-            }
-
             using (GraphicsPath path = Theme.RoundRect(r, radius))
             {
                 using (LinearGradientBrush fill = new LinearGradientBrush(r, top, bottom, 90f)) g.FillPath(fill, path);
-
-                if (heroPrism)
-                {
-                    GraphicsState gsHero = g.Save();
-                    g.SetClip(path, CombineMode.Intersect);
-                    PaintHeroObsidianFacets(g, r);
-                    g.Restore(gsHero);
-                }
 
                 if (Enabled && shimmerPhase >= 0f)
                 {
@@ -4933,38 +4634,6 @@ namespace DromosUI
 
             float totalW = icoSz + icoGap + ts.Width + triGap + tri;
             float x = (float)Math.Round(r.X + (r.Width - totalW) / 2f);
-
-            if (heroPrism)
-            {
-                float prismSz = Math.Min(r.Height * 0.64f, 48f * s);
-                float gap = 10f * s;
-                Size subSz = Size.Empty;
-                using (Font sf = Theme.FontClean(7.4f, FontStyle.Bold))
-                {
-                    if (hasSub) subSz = TextRenderer.MeasureText(g, subText, sf, new Size(int.MaxValue, int.MaxValue), mf);
-                    float textBlockW = Math.Max(ts.Width, subSz.Width);
-                    float blockW = prismSz + gap + textBlockW;
-                    float startX = r.X + Math.Max(10f * s, (r.Width - blockW) / 2f);
-                    float midY = r.Y + r.Height / 2f;
-
-                    PaintHeroLogoPrism(g, startX + prismSz / 2f, midY, prismSz);
-
-                    float tx = startX + prismSz + gap;
-                    if (!string.IsNullOrEmpty(label))
-                    {
-                        int labelTop = hasSub ? (int)Math.Round(midY - ts.Height * 0.84f) : (int)Math.Round(midY - ts.Height / 2f);
-                        Rectangle tr = new Rectangle((int)Math.Round(tx), labelTop, (int)Math.Ceiling(r.Right - tx - 4f), ts.Height + 2);
-                        TextRenderer.DrawText(g, label, Font, tr, text, mf | TextFormatFlags.Left | TextFormatFlags.Top);
-                    }
-                    if (hasSub)
-                    {
-                        Color subCol = (kind == GoldKind.Primary) ? Theme.AccentTube : Theme.AccentBright;
-                        Rectangle sr = new Rectangle((int)Math.Round(tx), (int)Math.Round(midY + 3f * s), (int)Math.Ceiling(r.Right - tx - 4f), subSz.Height + 2);
-                        TextRenderer.DrawText(g, subText, sf, sr, subCol, mf | TextFormatFlags.Left | TextFormatFlags.Top);
-                    }
-                }
-                return;
-            }
 
             if (iconKind != ButtonIcon.None)
             {
@@ -5014,7 +4683,7 @@ namespace DromosUI
         private float animFrom = 0f;
         private float animTo = 0f;
         private long animStartTicks = 0;
-        private const double AnimDurationSec = 0.28;
+        private const double AnimDurationSec = 0.26;
         private bool pendingCallback = false;
         private int hoverIndex = -1;
         private float glowPulse = 0.4f;
@@ -5081,9 +4750,8 @@ namespace DromosUI
                 }
                 else
                 {
-                    float inv = 1f - t;
-                    float ease = 1f - inv * inv * inv * inv;
-                    slidePos = Math.Max(0f, Math.Min(1f, animFrom + (animTo - animFrom) * ease));
+                    float ease = (t < 0.5f) ? (4f * t * t * t) : (1f - (float)Math.Pow(-2f * t + 2f, 3) / 2f);
+                    slidePos = animFrom + (animTo - animFrom) * ease;
                     Invalidate();
                     Update();
                 }
