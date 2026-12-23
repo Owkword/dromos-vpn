@@ -1,0 +1,134 @@
+name: Build Multi-Platform Releases (macOS + Android Mobile + Chromebook)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag to attach builds to (e.g. v1.1.0)"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS Universal DMG (Apple Silicon + Intel)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+
+      - name: Run Go engine unit tests
+        working-directory: engine
+        run: go test -v ./...
+
+      - name: Build Dromos_VPN_macOS.dmg
+        run: bash macos/build_macos_dmg.sh
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dromos_VPN_macOS
+          path: dist/Dromos_VPN_macOS.dmg
+
+  build-android:
+    name: Android Mobile & Chromebook APKs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Cross-compile Go engine (arm64-v8a, armeabi-v7a, x86_64)
+        working-directory: engine
+        run: |
+          mkdir -p ../android/app/src/main/jniLibs/arm64-v8a \
+                   ../android/app/src/main/jniLibs/armeabi-v7a \
+                   ../android/app/src/main/jniLibs/x86_64
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o ../android/app/src/main/jniLibs/arm64-v8a/libhomevpn.so .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="-s -w" -o ../android/app/src/main/jniLibs/armeabi-v7a/libhomevpn.so .
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o ../android/app/src/main/jniLibs/x86_64/libhomevpn.so .
+
+      - name: Bundle official cloudflared binaries for Android Host Mode
+        run: |
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64" -o android/app/src/main/jniLibs/arm64-v8a/libcloudflared.so
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-armhf" -o android/app/src/main/jniLibs/armeabi-v7a/libcloudflared.so
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64" -o android/app/src/main/jniLibs/x86_64/libcloudflared.so
+          chmod +x android/app/src/main/jniLibs/*/libcloudflared.so
+
+      - name: Generate Android release signing keystore
+        run: |
+          keytool -genkeypair -v -keystore /tmp/dromos_release.jks \
+            -alias dromos -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass dromosvpn -keypass dromosvpn \
+            -dname "CN=Dromos VPN, O=Dromos, C=US"
+
+      - name: Build Android Mobile APK & Chromebook APK
+        working-directory: android
+        env:
+          DROMOS_KEYSTORE_PATH: /tmp/dromos_release.jks
+          DROMOS_KEYSTORE_PASS: dromosvpn
+          DROMOS_KEY_ALIAS: dromos
+          DROMOS_KEY_PASS: dromosvpn
+        run: |
+          gradle :app:assembleMobileRelease :app:assembleChromebookRelease --no-daemon
+          mkdir -p ../dist
+          cp app/build/outputs/apk/mobile/release/app-mobile-release.apk ../dist/DromosVPN-Android-Mobile.apk
+          cp app/build/outputs/apk/chromebook/release/app-chromebook-release.apk ../dist/DromosVPN-Chromebook.apk
+          ls -lh ../dist/
+
+      - name: Upload Android Mobile APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DromosVPN-Android-Mobile
+          path: dist/DromosVPN-Android-Mobile.apk
+
+      - name: Upload Chromebook APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DromosVPN-Chromebook
+          path: dist/DromosVPN-Chromebook.apk
+
+  attach-to-release:
+    name: Attach macOS & Android builds to GitHub Release
+    needs: [build-macos, build-android]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Upload binaries to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          ls -lh release-assets/
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" --title "Dromos VPN $TAG_NAME" --notes "Multi-platform release: Windows, macOS Universal DMG, Android Mobile APK, and Chromebook APK."
+          fi
+          gh release upload "$TAG_NAME" release-assets/* --clobber

@@ -53,6 +53,24 @@ const (
 	ServerReadLimit = 45 * time.Second
 )
 
+var (
+	customDataDir     string
+	customCloudflared string
+	useTUNBridge      bool
+)
+
+func dataFilePath(name string) string {
+	if customDataDir != "" {
+		_ = os.MkdirAll(customDataDir, 0700)
+		return filepath.Join(customDataDir, name)
+	}
+	exePath, err := os.Executable()
+	if err == nil && exePath != "" {
+		return filepath.Join(filepath.Dir(exePath), name)
+	}
+	return name
+}
+
 //go:embed ios_app.html
 var embeddedIOSAppHTML []byte
 
@@ -124,6 +142,10 @@ func main() {
 	ifName := flag.String("ifname", "HomeTunnel", "Wintun virtual adapter name")
 	tunIP := flag.String("ip", "", "Tunnel IPv4 address")
 	fullRoute := flag.Bool("fullroute", true, "Route all traffic through tunnel (client mode)")
+	dataDir := flag.String("datadir", "", "Writable directory for persistent host identity, 6-digit code, and cache")
+	cfBinFlag := flag.String("cloudflared", "", "Optional explicit path to cloudflared binary")
+	noTUN := flag.Bool("notun", false, "Use pure-Go userspace TCP/IP NAT in server mode (no root / no kernel TUN needed)")
+	tunBridge := flag.String("tunbridge", "", "Connect to local Android VpnService packet bridge (127.0.0.1:port) instead of kernel TUN")
 
 	// Legacy flags accepted as no-ops for CLI backwards compatibility
 	_ = flag.String("listen", "0.0.0.0:443", "Deprecated (WSS-only mode)")
@@ -132,6 +154,10 @@ func main() {
 	_ = flag.String("transport", "ws", "Deprecated (WSS-only mode)")
 	_ = flag.Bool("upnp", false, "Deprecated (WSS-only mode)")
 	flag.Parse()
+
+	customDataDir = strings.TrimSpace(*dataDir)
+	customCloudflared = strings.TrimSpace(*cfBinFlag)
+	useTUNBridge = strings.TrimSpace(*tunBridge) != ""
 
 	assignedIP := *tunIP
 	if assignedIP == "" {
@@ -144,26 +170,44 @@ func main() {
 
 	ensureWindowsFirewallRules()
 
-	reqIfName := *ifName
-	if runtime.GOOS == "darwin" && !strings.HasPrefix(reqIfName, "utun") {
-		reqIfName = "utun"
-	}
-	dev, err := tun.CreateTUN(reqIfName, DefaultMTU)
-	if err != nil {
-		log.Fatalf("Failed to create TUN interface: %v", err)
-	}
-	defer dev.Close()
+	var dev tun.Device
+	realName := *ifName
 
-	realName, err := dev.Name()
-	if err != nil {
-		realName = reqIfName
-	}
-	log.Printf("Created TUN interface %q (MTU %d)", realName, DefaultMTU)
-
-	if err := configureInterfaceIP(realName, assignedIP, "255.255.255.0"); err != nil {
-		log.Printf("Notice: netsh IP setup output: %v", err)
+	if strings.EqualFold(*mode, "server") && *noTUN {
+		log.Printf("Host mode starting in Pure-Go Userspace NAT mode (zero root / no kernel TUN required).")
+	} else if useTUNBridge {
+		var err error
+		dev, err = dialBridgeTUN(strings.TrimSpace(*tunBridge))
+		if err != nil {
+			log.Fatalf("Failed to connect to TUN bridge: %v", err)
+		}
+		defer dev.Close()
+		realName = "AndroidVpnTUN"
+		log.Printf("Connected to Android VpnService TUN bridge (%s, MTU %d)", strings.TrimSpace(*tunBridge), DefaultMTU)
 	} else {
-		log.Printf("Assigned %s/24 to interface %q (DAD disabled for instant readiness)", assignedIP, realName)
+		reqIfName := *ifName
+		if runtime.GOOS == "darwin" && !strings.HasPrefix(reqIfName, "utun") {
+			reqIfName = "utun"
+		}
+		var err error
+		dev, err = tun.CreateTUN(reqIfName, DefaultMTU)
+		if err != nil {
+			log.Fatalf("Failed to create TUN interface: %v", err)
+		}
+		defer dev.Close()
+
+		if rn, rerr := dev.Name(); rerr == nil && rn != "" {
+			realName = rn
+		} else {
+			realName = reqIfName
+		}
+		log.Printf("Created TUN interface %q (MTU %d)", realName, DefaultMTU)
+
+		if err := configureInterfaceIP(realName, assignedIP, "255.255.255.0"); err != nil {
+			log.Printf("Notice: interface IP setup output: %v", err)
+		} else {
+			log.Printf("Assigned %s/24 to interface %q (DAD disabled for instant readiness)", assignedIP, realName)
+		}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -230,12 +274,7 @@ func loadIOSRelayConfig() string {
 	if v := strings.TrimSpace(os.Getenv("DROMOS_IOS_RELAY")); v != "" {
 		return v
 	}
-	exePath, err := os.Executable()
-	cfgPath := "ios_relay.txt"
-	if err == nil && exePath != "" {
-		cfgPath = filepath.Join(filepath.Dir(exePath), "ios_relay.txt")
-	}
-	if b, err := os.ReadFile(cfgPath); err == nil {
+	if b, err := os.ReadFile(dataFilePath("ios_relay.txt")); err == nil {
 		return strings.TrimSpace(string(b))
 	}
 	return ""
@@ -263,7 +302,12 @@ func runServer(ctx context.Context, dev tun.Device, wsLocalAddr string, enableCl
 		log.Printf("Created and saved permanent Host Identity (%s) - Pairing fingerprint is now locked in.", CertFileName)
 	}
 	log.Printf("HOME HOST READY - Outbound Cloud WebSocket Relay mode (local bridge %s)", wsLocalAddr)
-	log.Printf("NAT & Transparent DNS Engine active (TCP relay port %d + Full-Cone UDP/DNS/ICMP gateway)", nat.tcpProxyPort)
+	if nat.userspaceTCP != nil {
+		defer nat.userspaceTCP.Close()
+		log.Printf("NAT & Transparent DNS Engine active (Pure-Go Userspace TCP/IP + Full-Cone UDP/DNS/ICMP gateway)")
+	} else {
+		log.Printf("NAT & Transparent DNS Engine active (TCP relay port %d + Full-Cone UDP/DNS/ICMP gateway)", nat.tcpProxyPort)
+	}
 
 	go startLocalWebSocketServer(ctx, wsLocalAddr, activeCode, iosRelay, fingerprint, holder, nat)
 	go startIKEv2Server(ctx, activeCode, fingerprint, iosRelay, nat, ikeHolder)
@@ -272,34 +316,36 @@ func runServer(ctx context.Context, dev tun.Device, wsLocalAddr string, enableCl
 		go startCloudflaredBridge(ctx, wsLocalAddr, fingerprint, activeCode)
 	}
 
-	go func() {
-		offset := tunPacketOffset()
-		bufs := [][]byte{make([]byte, MaxPacketSz+64)}
-		sizes := []int{0}
-		for {
-			n, err := dev.Read(bufs, sizes, offset)
-			if err != nil {
-				if ctx.Err() != nil {
+	if dev != nil {
+		go func() {
+			offset := tunPacketOffset()
+			bufs := [][]byte{make([]byte, MaxPacketSz+64)}
+			sizes := []int{0}
+			for {
+				n, err := dev.Read(bufs, sizes, offset)
+				if err != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					log.Printf("tun read warning: %v", err)
 					return
 				}
-				log.Printf("tun read warning: %v", err)
-				return
-			}
-			for i := 0; i < n; i++ {
-				pktLen := sizes[i]
-				if pktLen < 20 {
-					continue
+				for i := 0; i < n; i++ {
+					pktLen := sizes[i]
+					if pktLen < 20 {
+						continue
+					}
+					raw := bufs[i][offset : offset+pktLen]
+					if (raw[0] >> 4) != 4 {
+						continue
+					}
+					pkt := make([]byte, pktLen)
+					copy(pkt, raw)
+					nat.HandlePacketFromHostTUN(pkt)
 				}
-				raw := bufs[i][offset : offset+pktLen]
-				if (raw[0] >> 4) != 4 {
-					continue
-				}
-				pkt := make([]byte, pktLen)
-				copy(pkt, raw)
-				nat.HandlePacketFromHostTUN(pkt)
 			}
-		}
-	}()
+		}()
+	}
 
 	<-ctx.Done()
 	return ctx.Err()
@@ -550,21 +596,30 @@ func startCloudflaredBridge(ctx context.Context, wsLocalAddr, fingerprint, activ
 	if runtime.GOOS != "windows" {
 		cfBinName = "cloudflared"
 	}
-	cfPath := cfBinName
-	if err == nil && exePath != "" {
-		candidate := filepath.Join(filepath.Dir(exePath), cfBinName)
-		if _, err := os.Stat(candidate); err == nil {
-			cfPath = candidate
+	cfPath := ""
+	if customCloudflared != "" {
+		if _, serr := os.Stat(customCloudflared); serr == nil {
+			cfPath = customCloudflared
 		}
 	}
-	if _, err := os.Stat(cfPath); err != nil {
+	if cfPath == "" && err == nil && exePath != "" {
+		exeDir := filepath.Dir(exePath)
+		for _, candName := range []string{cfBinName, "libcloudflared.so"} {
+			candidate := filepath.Join(exeDir, candName)
+			if _, serr := os.Stat(candidate); serr == nil {
+				cfPath = candidate
+				break
+			}
+		}
+	}
+	if cfPath == "" {
 		if sysCf, lerr := exec.LookPath(cfBinName); lerr == nil {
 			cfPath = sysCf
 		}
 	}
 
-	if _, err := os.Stat(cfPath); err != nil {
-		log.Printf("[CloudRelay] ERROR: cloudflared.exe not found in application folder. Please reinstall Dromos VPN.")
+	if cfPath == "" {
+		log.Printf("[CloudRelay] ERROR: %s not found in application folder. Please reinstall Dromos VPN.", cfBinName)
 		return
 	}
 
@@ -1124,6 +1179,7 @@ type hostNATEngine struct {
 	tunWriteMu   sync.Mutex
 	holder       *activeSessionHolder
 	ikeHolder    *activeSessionHolder
+	userspaceTCP *userspaceTCPStack
 	tcpListener  *net.TCPListener
 	tcpProxyPort uint16
 	tcpMu        sync.RWMutex
@@ -1133,24 +1189,32 @@ type hostNATEngine struct {
 }
 
 func newHostNATEngine(ctx context.Context, dev tun.Device, holder, ikeHolder *activeSessionHolder) (*hostNATEngine, error) {
+	eng := &hostNATEngine{
+		ctx:       ctx,
+		dev:       dev,
+		holder:    holder,
+		ikeHolder: ikeHolder,
+		tcpFlows:  make(map[clientFlowKey]*tcpFlowEntry),
+		udpFlows:  make(map[clientFlowKey]*udpFlowEntry),
+	}
+
+	if dev == nil {
+		utcp, err := newUserspaceTCPStack(ctx, eng.sendToClient)
+		if err != nil {
+			return nil, err
+		}
+		eng.userspaceTCP = utcp
+		return eng, nil
+	}
+
 	addr := &net.TCPAddr{IP: net.IPv4zero, Port: 0}
 	ln, err := net.ListenTCP("tcp4", addr)
 	if err != nil {
 		return nil, err
 	}
 
-	proxyPort := uint16(ln.Addr().(*net.TCPAddr).Port)
-	eng := &hostNATEngine{
-		ctx:          ctx,
-		dev:          dev,
-		holder:       holder,
-		ikeHolder:    ikeHolder,
-		tcpListener:  ln,
-		tcpProxyPort: proxyPort,
-		tcpFlows:     make(map[clientFlowKey]*tcpFlowEntry),
-		udpFlows:     make(map[clientFlowKey]*udpFlowEntry),
-	}
-
+	eng.tcpListener = ln
+	eng.tcpProxyPort = uint16(ln.Addr().(*net.TCPAddr).Port)
 	go eng.acceptTCPProxyLoop()
 	return eng, nil
 }
@@ -1200,6 +1264,15 @@ func (e *hostNATEngine) HandlePacketFromClient(pkt []byte) {
 	}
 
 	if dstIP == [4]byte{10, 7, 0, 1} {
+		// In pure userspace NAT mode (dev == nil), respond to Ping Tunnel (ICMP Echo to 10.7.0.1) directly!
+		if e.dev == nil && proto == 1 && totalLen >= ihl+8 && pkt[ihl] == 8 {
+			id := binary.BigEndian.Uint16(pkt[ihl+4 : ihl+6])
+			seq := binary.BigEndian.Uint16(pkt[ihl+6 : ihl+8])
+			payload := make([]byte, totalLen-(ihl+8))
+			copy(payload, pkt[ihl+8:totalLen])
+			e.sendSyntheticICMPEchoReply(srcIP, dstIP, id, seq, payload)
+			return
+		}
 		isTCPDNS := false
 		if proto == 6 && totalLen >= ihl+20 {
 			dstPort := binary.BigEndian.Uint16(pkt[ihl+2 : ihl+4])
@@ -1208,7 +1281,9 @@ func (e *hostNATEngine) HandlePacketFromClient(pkt []byte) {
 			}
 		}
 		if !isTCPDNS {
-			e.writeToHostTUN(pkt)
+			if e.dev != nil {
+				e.writeToHostTUN(pkt)
+			}
 			return
 		}
 	}
@@ -1216,6 +1291,12 @@ func (e *hostNATEngine) HandlePacketFromClient(pkt []byte) {
 	switch proto {
 	case 6:
 		if totalLen < ihl+20 {
+			return
+		}
+		if e.userspaceTCP != nil {
+			clampTCPMSS(pkt, ihl, TCPClampMSS)
+			updateIPv4AndL4Checksum(pkt, ihl, 6)
+			e.userspaceTCP.InjectIPv4(pkt)
 			return
 		}
 		srcPort := binary.BigEndian.Uint16(pkt[ihl : ihl+2])
@@ -1514,8 +1595,10 @@ func (e *hostNATEngine) handleClientICMPPing(clientIP [4]byte, dstIP [4]byte, id
 		var cmd *exec.Cmd
 		if runtime.GOOS == "windows" {
 			cmd = exec.Command("ping", "-n", "1", "-w", "1800", targetStr)
-		} else {
+		} else if runtime.GOOS == "darwin" {
 			cmd = exec.Command("ping", "-c", "1", "-W", "1800", targetStr)
+		} else {
+			cmd = exec.Command("ping", "-c", "1", "-W", "2", targetStr)
 		}
 		if err := cmd.Run(); err == nil {
 			pingOK = true
@@ -1526,6 +1609,10 @@ func (e *hostNATEngine) handleClientICMPPing(clientIP [4]byte, dstIP [4]byte, id
 		return
 	}
 
+	e.sendSyntheticICMPEchoReply(clientIP, dstIP, id, seq, payload)
+}
+
+func (e *hostNATEngine) sendSyntheticICMPEchoReply(clientIP [4]byte, dstIP [4]byte, id, seq uint16, payload []byte) {
 	totalLen := 20 + 8 + len(payload)
 	pkt := make([]byte, totalLen)
 	pkt[0] = 0x45
@@ -1786,14 +1873,24 @@ func sleepWithContext(ctx context.Context, d time.Duration) {
 func waitForPhysicalNetwork(ctx context.Context, reconnecting bool) (string, string, error) {
 	logged := false
 	for ctx.Err() == nil {
-		gw := detectPhysicalGateway()
-		lan := getLocalLANIP()
-		if gw != "" && lan != "" && lan != "127.0.0.1" && !strings.HasPrefix(lan, "10.7.0.") {
+		if useTUNBridge {
 			if probeInternetReachable(ctx) {
+				lan := getLocalLANIP()
 				if logged {
-					log.Printf("[Network] Physical network online (LAN %s, Gateway %s).", lan, gw)
+					log.Printf("[Network] Active network online (LAN %s).", lan)
 				}
-				return lan, gw, nil
+				return lan, "", nil
+			}
+		} else {
+			gw := detectPhysicalGateway()
+			lan := getLocalLANIP()
+			if gw != "" && lan != "" && lan != "127.0.0.1" && !strings.HasPrefix(lan, "10.7.0.") {
+				if probeInternetReachable(ctx) {
+					if logged {
+						log.Printf("[Network] Physical network online (LAN %s, Gateway %s).", lan, gw)
+					}
+					return lan, gw, nil
+				}
 			}
 		}
 		if !logged {
@@ -1847,7 +1944,7 @@ func connectAndRunWSSSession(
 	}
 
 	cleanupRoutes := func() {}
-	if fullRoute {
+	if fullRoute && !useTUNBridge {
 		cleanupRoutes = setupClientSplitRoutes(ifName, dialedIPv4, physLANIP, origGW)
 	}
 	defer func() {
@@ -2068,6 +2165,9 @@ func bridgeClientWebSocket(ctx context.Context, dev tun.Device, clientHolder *ac
 // ============================================================================
 
 func detectPhysicalGateway() string {
+	if runtime.GOOS == "linux" {
+		return ""
+	}
 	if runtime.GOOS == "darwin" {
 		out, err := exec.Command("route", "-n", "get", "default").CombinedOutput()
 		if err == nil {
@@ -2178,6 +2278,9 @@ func isSameLANPrefix(ipA, ipB string) bool {
 }
 
 func cleanupOrphanedSplitRoutes() {
+	if useTUNBridge || runtime.GOOS == "linux" {
+		return
+	}
 	if runtime.GOOS == "darwin" {
 		_ = exec.Command("route", "-n", "delete", "-net", "0.0.0.0/1", "10.7.0.1").Run()
 		_ = exec.Command("route", "-n", "delete", "-net", "128.0.0.0/1", "10.7.0.1").Run()
@@ -2415,11 +2518,7 @@ func configureInterfaceIP(ifName, ipAddr, mask string) error {
 }
 
 func loadOrCreatePersistentCert() (tls.Certificate, string, bool, error) {
-	exePath, err := os.Executable()
-	certPath := CertFileName
-	if err == nil && exePath != "" {
-		certPath = filepath.Join(filepath.Dir(exePath), CertFileName)
-	}
+	certPath := dataFilePath(CertFileName)
 
 	if data, err := os.ReadFile(certPath); err == nil {
 		var certBlock, keyBlock *pem.Block
@@ -2489,11 +2588,7 @@ func loadOrCreatePersistentCert() (tls.Certificate, string, bool, error) {
 
 func loadOrCreateHostPairingCode(cliCode, fingerprint string) string {
 	cleanCLI := strings.TrimSpace(cliCode)
-	exePath, err := os.Executable()
-	codePath := "host_code.txt"
-	if err == nil && exePath != "" {
-		codePath = filepath.Join(filepath.Dir(exePath), "host_code.txt")
-	}
+	codePath := dataFilePath("host_code.txt")
 
 	if len(cleanCLI) == 6 && isAllDigits(cleanCLI) {
 		_ = os.WriteFile(codePath, []byte(cleanCLI), 0600)
@@ -2598,21 +2693,13 @@ func decryptPairingPayload(code, line string) (string, int64, error) {
 }
 
 func saveLocalCodeCache(code, pairingString string) {
-	exePath, err := os.Executable()
-	cachePath := "vpn_code_cache.txt"
-	if err == nil && exePath != "" {
-		cachePath = filepath.Join(filepath.Dir(exePath), "vpn_code_cache.txt")
-	}
+	cachePath := dataFilePath("vpn_code_cache.txt")
 	line := fmt.Sprintf("%s=%s\n", strings.TrimSpace(code), strings.TrimSpace(pairingString))
 	_ = os.WriteFile(cachePath, []byte(line), 0600)
 }
 
 func loadLocalCodeCache(code string) string {
-	exePath, err := os.Executable()
-	cachePath := "vpn_code_cache.txt"
-	if err == nil && exePath != "" {
-		cachePath = filepath.Join(filepath.Dir(exePath), "vpn_code_cache.txt")
-	}
+	cachePath := dataFilePath("vpn_code_cache.txt")
 	data, err := os.ReadFile(cachePath)
 	if err != nil {
 		return ""

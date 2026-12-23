@@ -1,9 +1,15 @@
 # Compiled binaries (distributed via GitHub Releases)
 *.exe
-*.dll
+*.dmg
+*.apk
 *.ipa
 *.ico
 *.manifest
+dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/jniLibs/
 
 # Runtime user data / secrets
 host_code.txt
@@ -13,4 +19,3 @@ vpn_code_cache.txt
 ios_relay.txt
 ui_settings.txt
 .toolchain/
-ios/dist/
