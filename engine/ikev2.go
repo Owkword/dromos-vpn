@@ -167,12 +167,15 @@ type ikeSession struct {
 	espSeqOut uint32
 
 	// Routing reply info: either direct UDP or via blind relay (clientID > 0)
-	viaRelay  bool
-	clientID  uint32
-	peerPort  uint16
-	peerAddr  *net.UDPAddr
-	lastSeen  time.Time
+	viaRelay    bool
+	clientID    uint32
+	peerPort    uint16
+	peerAddr    *net.UDPAddr
+	lastSeen    time.Time
 	established bool
+	rxPackets   uint64
+	txPackets   uint64
+	rxErrCount  uint64
 }
 
 type ikeResponder struct {
@@ -204,7 +207,7 @@ func startIKEv2Server(ctx context.Context, code, fingerprint, relayHostPort stri
 		psk:      []byte(dromosDefaultIKEPSK),
 		serverID: "dromos.vpn",
 		clientIP: [4]byte{10, 7, 0, 3},
-		dnsIP:    [4]byte{10, 7, 0, 1},
+		dnsIP:    [4]byte{1, 1, 1, 1},
 		nat:      nat,
 		holder:   ikeHolder,
 		byIKESPI: make(map[uint64]*ikeSession),
@@ -701,7 +704,8 @@ func (r *ikeResponder) handleIKEAuth(viaRelay bool, clientID uint32, port uint16
 		wire = append([]byte{0, 0, 0, 0}, respRaw...)
 	}
 	_ = r.sendRawReply(sess, port, wire)
-	log.Printf("[iOS/IKEv2] iPhone connected via native IKEv2/ESP! Virtual IP 10.7.0.3 active (MOBIKE enabled).")
+	log.Printf("[iOS/IKEv2] iPhone connected via native IKEv2/ESP (port=%d, peer=%v, SPI_in=%08x, SPI_out=%08x)! Virtual IP 10.7.0.3 active (MOBIKE enabled).",
+		port, sess.peerAddr, ourESPSPI, clientESPSPI)
 }
 
 func (r *ikeResponder) handleIKEInformational(viaRelay bool, clientID uint32, port uint16, src *net.UDPAddr, spiI uint64, msgID uint32, raw []byte) {
@@ -774,6 +778,7 @@ func (r *ikeResponder) handleESPInbound(viaRelay bool, clientID uint32, src *net
 	sess := r.byESPSPI[spi]
 	r.mu.RUnlock()
 	if sess == nil || sess.espIn == nil {
+		log.Printf("[iOS/IKEv2] ESP drop: unknown SPI %08x from %v (len=%d)", spi, src, len(esp))
 		return
 	}
 
@@ -783,6 +788,10 @@ func (r *ikeResponder) handleESPInbound(viaRelay bool, clientID uint32, src *net
 
 	plain, err := sess.espIn.Open(nil, nonce[:], esp[16:], esp[0:8])
 	if err != nil || len(plain) < 22 {
+		nErr := atomic.AddUint64(&sess.rxErrCount, 1)
+		if nErr <= 5 {
+			log.Printf("[iOS/IKEv2] ESP decrypt failed #%d (SPI=%08x len=%d err=%v)", nErr, spi, len(esp), err)
+		}
 		return
 	}
 
@@ -797,11 +806,25 @@ func (r *ikeResponder) handleESPInbound(viaRelay bool, clientID uint32, src *net
 
 	nextHdr := plain[len(plain)-1]
 	padLen := int(plain[len(plain)-2])
-	if padLen+2 > len(plain) || nextHdr != 4 { // NextHeader 4 = IPv4
+	if padLen+2 > len(plain) {
+		return
+	}
+	if nextHdr != 4 { // NextHeader 4 = IPv4
+		nErr := atomic.AddUint64(&sess.rxErrCount, 1)
+		if nErr <= 5 {
+			log.Printf("[iOS/IKEv2] ESP non-IPv4 packet ignored (nextHdr=%d len=%d)", nextHdr, len(plain))
+		}
 		return
 	}
 	innerIPv4 := plain[:len(plain)-2-padLen]
 	if len(innerIPv4) >= 20 && (innerIPv4[0]>>4) == 4 {
+		nRx := atomic.AddUint64(&sess.rxPackets, 1)
+		if nRx <= 5 {
+			log.Printf("[iOS/IKEv2] ESP RX #%d: proto=%d %d.%d.%d.%d -> %d.%d.%d.%d (%dB)",
+				nRx, innerIPv4[9],
+				innerIPv4[12], innerIPv4[13], innerIPv4[14], innerIPv4[15],
+				innerIPv4[16], innerIPv4[17], innerIPv4[18], innerIPv4[19], len(innerIPv4))
+		}
 		r.nat.HandlePacketFromClient(innerIPv4)
 	}
 }
@@ -834,7 +857,15 @@ func (r *ikeResponder) sendESPOutbound(sess *ikeSession, innerIPv4 []byte) error
 	copy(out[8:16], iv[:])
 	out = sess.espOut.Seal(out, nonce[:], plain, out[0:8])
 
-	return r.sendRawReply(sess, 4500, out)
+	err := r.sendRawReply(sess, 4500, out)
+	nTx := atomic.AddUint64(&sess.txPackets, 1)
+	if nTx <= 5 || err != nil {
+		log.Printf("[iOS/IKEv2] ESP TX #%d: proto=%d %d.%d.%d.%d -> %d.%d.%d.%d (%dB, err=%v)",
+			nTx, innerIPv4[9],
+			innerIPv4[12], innerIPv4[13], innerIPv4[14], innerIPv4[15],
+			innerIPv4[16], innerIPv4[17], innerIPv4[18], innerIPv4[19], len(innerIPv4), err)
+	}
+	return err
 }
 
 // ============================================================================
@@ -1126,8 +1157,13 @@ func buildNotifyPayload(protoID byte, notifyType uint16, spi, data []byte) []byt
 }
 
 func buildCPReply(ip, mask, dns [4]byte) []byte {
-	// CFG_REPLY (2) + 3B reserved + Attr(1=IPv4) + Attr(2=Netmask) + Attr(3=DNS)
-	out := make([]byte, 4+8+8+8)
+	// CFG_REPLY (2) + 3B reserved +
+	//   INTERNAL_IP4_ADDRESS (1, 4B) +
+	//   INTERNAL_IP4_NETMASK (2, 4B) +
+	//   INTERNAL_IP4_DNS (3, 4B) +
+	//   INTERNAL_IP4_DNS (3, 4B -> 8.8.8.8) +
+	//   INTERNAL_IP4_SUBNET (13, 8B -> 0.0.0.0/0.0.0.0)
+	out := make([]byte, 4+8+8+8+8+12)
 	out[0] = 2 // CFG_REPLY
 	// INTERNAL_IP4_ADDRESS (1)
 	binary.BigEndian.PutUint16(out[4:6], 1)
@@ -1137,10 +1173,18 @@ func buildCPReply(ip, mask, dns [4]byte) []byte {
 	binary.BigEndian.PutUint16(out[12:14], 2)
 	binary.BigEndian.PutUint16(out[14:16], 4)
 	copy(out[16:20], mask[:])
-	// INTERNAL_IP4_DNS (3)
+	// INTERNAL_IP4_DNS (3) primary
 	binary.BigEndian.PutUint16(out[20:22], 3)
 	binary.BigEndian.PutUint16(out[22:24], 4)
 	copy(out[24:28], dns[:])
+	// INTERNAL_IP4_DNS (3) secondary (8.8.8.8)
+	binary.BigEndian.PutUint16(out[28:30], 3)
+	binary.BigEndian.PutUint16(out[30:32], 4)
+	copy(out[32:36], []byte{8, 8, 8, 8})
+	// INTERNAL_IP4_SUBNET (13) full tunnel 0.0.0.0/0.0.0.0
+	binary.BigEndian.PutUint16(out[36:38], 13)
+	binary.BigEndian.PutUint16(out[38:40], 8)
+	// bytes 40..48 already 0.0.0.0 / 0.0.0.0
 	return out
 }
 
