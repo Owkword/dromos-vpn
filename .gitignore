@@ -1,0 +1,16 @@
+# Compiled binaries (distributed via GitHub Releases)
+*.exe
+*.dll
+*.ipa
+*.ico
+*.manifest
+
+# Runtime user data / secrets
+host_code.txt
+client_code.txt
+host_identity.pem
+vpn_code_cache.txt
+ios_relay.txt
+ui_settings.txt
+.toolchain/
+ios/dist/
