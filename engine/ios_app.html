@@ -155,27 +155,21 @@
   }
   .caption-icon {
     position: relative;
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 6.5px;
     overflow: hidden;
     flex-shrink: 0;
     background: var(--bg-field);
-    border: 1px solid rgba(var(--bright-rgb), 0.48);
-    box-shadow: 0 0 10px rgba(var(--ac-rgb), 0.45);
+    border: 1px solid rgba(var(--bright-rgb), 0.42);
+    box-shadow: 0 0 10px rgba(var(--ac-rgb), 0.42);
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
-  .caption-icon svg {
+  .caption-icon canvas {
     width: 100%;
     height: 100%;
-    display: block;
-  }
-  .caption-icon img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
     display: block;
   }
   .win-caption > span:last-child {
@@ -550,8 +544,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding-bottom: 6px;
+    gap: 6px;
+    padding-bottom: 4px;
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     will-change: transform, opacity;
@@ -564,10 +558,10 @@
     transition: opacity 0.12s ease 0s, transform 0.20s cubic-bezier(0.4, 0, 1, 1) 0s;
   }
 
-  /* Sculpted 3D Logo Prism inside the main orb — matches real logo.png bevels (no white outline, no harsh dividing lines) */
+  /* Sculpted 3D Logo Prism inside the main orb — matches real logo.png bevels & glowing purple core */
   .orb-prism {
-    width: 128px;
-    height: 128px;
+    width: 140px;
+    height: 140px;
     filter: drop-shadow(0 0 14px rgba(var(--mid-rgb), 0.72));
     flex-shrink: 0;
   }
@@ -1149,45 +1143,10 @@
 <div id="auraOverlay" aria-hidden="true"></div>
 
 <div class="wrap">
-  <!-- Minimal Windows Title Bar with razor-sharp vector Retina badge (auto-tinted to user theme) -->
+  <!-- Minimal Windows Title Bar with high-DPI supersampled real app icon (matches theme/photo cleanly) -->
   <div class="win-caption">
     <span class="caption-icon" aria-hidden="true">
-      <svg id="captionIconSvg" viewBox="0 0 100 100" fill="none">
-        <defs>
-          <linearGradient id="capBg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--seg-top)" />
-            <stop offset="100%" stop-color="var(--bg-deep)" />
-          </linearGradient>
-          <linearGradient id="capLeft" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="var(--accent-tube)" />
-            <stop offset="100%" stop-color="var(--accent-core)" />
-          </linearGradient>
-          <linearGradient id="capRight" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="var(--accent-soft)" />
-            <stop offset="100%" stop-color="var(--accent)" />
-          </linearGradient>
-          <linearGradient id="capBot" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="var(--accent-core)" />
-            <stop offset="55%" stop-color="var(--accent-bright)" />
-            <stop offset="100%" stop-color="var(--accent-mid)" />
-          </linearGradient>
-        </defs>
-        <rect width="100" height="100" fill="url(#capBg)" />
-        <!-- Subtle speed/data bars from logo.png -->
-        <g opacity="0.58">
-          <rect x="52" y="34" width="26" height="4.5" rx="2" fill="var(--accent-bright)" />
-          <rect x="58" y="45" width="32" height="5" rx="2" fill="var(--accent-tube)" />
-          <rect x="64" y="57" width="24" height="4.5" rx="2" fill="var(--accent-soft)" />
-          <rect x="68" y="68" width="18" height="4" rx="2" fill="var(--accent-mid)" />
-        </g>
-        <!-- Crisp 3D beveled Dromos prism (matching logo.png, zero border) -->
-        <polygon points="41,15 11,81 26,71 41,38" fill="url(#capLeft)" />
-        <polygon points="41,15 71,81 56,71 41,38" fill="url(#capRight)" />
-        <polygon points="11,81 71,81 56,71 26,71" fill="url(#capBot)" />
-        <polygon points="41,38 56,71 26,71" fill="var(--bg-deep)" />
-        <polygon points="41,51 45,59 41,67 37,59" fill="var(--accent-tube)" />
-      </svg>
-      <img id="captionIconImg" class="hidden" alt="Dromos VPN" />
+      <canvas id="captionIconCanvas" width="96" height="96"></canvas>
     </span>
     <span>Dromos VPN</span>
   </div>
@@ -1383,7 +1342,7 @@
               <polyline points="-116,154 -70,132 -24,160 18,154 78,196 24,254" stroke="rgba(var(--soft-rgb),0.28)" stroke-width="1.1" />
               <polyline points="268,82 316,74 308,144 362,174" stroke="rgba(var(--bright-rgb),0.32)" stroke-width="1.15" />
             </svg>
-            <!-- Layer 1: Full Circular Orb Layout — Sculpted 3D Beveled Dromos Logo Triangle (no white border, no dividing lines!) -->
+            <!-- Layer 1: Full Circular Orb Layout — Sculpted 3D Beveled Dromos Logo Triangle + Glowing Theme-Colored Power Core -->
             <span class="orb-content">
               <svg class="orb-prism" viewBox="0 0 100 100" fill="none" aria-hidden="true">
                 <defs>
@@ -1402,17 +1361,33 @@
                     <stop offset="48%" stop-color="var(--accent-bright)" />
                     <stop offset="100%" stop-color="var(--accent-mid)" />
                   </linearGradient>
+                  <radialGradient id="dromosCoreHalo" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="var(--accent-mid)" stop-opacity="0.72" />
+                    <stop offset="48%" stop-color="var(--accent)" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="dromosPowerStroke" x1="50%" y1="0%" x2="50%" y2="100%">
+                    <stop offset="0%" stop-color="var(--accent-bright)" />
+                    <stop offset="55%" stop-color="var(--accent-soft)" />
+                    <stop offset="100%" stop-color="var(--accent-mid)" />
+                  </linearGradient>
                 </defs>
-                <!-- 3 smooth-shaded 3D bevel faces matching logo.png -->
-                <polygon points="50,7 7,84 26,72 50,31" fill="url(#dromosPrismLeft)" />
-                <polygon points="50,7 93,84 74,72 50,31" fill="url(#dromosPrismRight)" />
-                <polygon points="7,84 93,84 74,72 26,72" fill="url(#dromosPrismBottom)" />
+                <!-- 3 smooth-shaded 3D bevel faces matching logo.png (slightly larger with generous hollow space) -->
+                <polygon points="50,4 4,86 23,74 50,27" fill="url(#dromosPrismLeft)" />
+                <polygon points="50,4 96,86 77,74 50,27" fill="url(#dromosPrismRight)" />
+                <polygon points="4,86 96,86 77,74 23,74" fill="url(#dromosPrismBottom)" />
                 <!-- Deep obsidian hollow center -->
-                <polygon points="50,31 74,72 26,72" fill="var(--prism-recess)" />
-                <!-- Glowing Power core centered inside the hollow prism -->
-                <g stroke="var(--accent-tube)" stroke-width="2.9" stroke-linecap="round">
-                  <path d="M57.6 50.8a10.6 10.6 0 1 1-15.2 0" />
-                  <line x1="50" y1="45" x2="50" y2="56.2" />
+                <polygon points="50,27 77,74 23,74" fill="var(--prism-recess)" />
+                <!-- Luminous radial core aura matching the glowing purple orb inside logo.png -->
+                <circle cx="50" cy="56.5" r="19" fill="url(#dromosCoreHalo)" />
+                <!-- Soft outer neon glow stroke + crisp vivid glowing Power icon -->
+                <g stroke="var(--accent-mid)" stroke-opacity="0.52" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" />
+                  <line x1="50" y1="43.5" x2="50" y2="55.2" />
+                </g>
+                <g stroke="url(#dromosPowerStroke)" stroke-width="2.9" stroke-linecap="round">
+                  <path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" />
+                  <line x1="50" y1="43.5" x2="50" y2="55.2" />
                 </g>
               </svg>
               <span class="orb-title js-connect-label">Connect</span>
@@ -2063,17 +2038,7 @@
   }
 
   function syncCaptionIcon() {
-    const svg = document.getElementById("captionIconSvg");
-    const img = document.getElementById("captionIconImg");
-    if (!svg || !img) return;
-    if (state.iconCustomDataUrl) {
-      img.src = state.iconCustomDataUrl;
-      img.classList.remove("hidden");
-      svg.classList.add("hidden");
-    } else {
-      img.classList.add("hidden");
-      svg.classList.remove("hidden");
-    }
+    drawIconToCanvas(document.getElementById("captionIconCanvas"));
   }
 
   const $ = (id) => document.getElementById(id);
@@ -2568,24 +2533,31 @@
     drawIcon();
   });
 
-  function drawIcon() {
-    const ctx = iconCanvas.getContext("2d");
-    const w = 180, h = 180;
+  function drawIconToCanvas(targetCanvas) {
+    if (!targetCanvas) return;
+    const ctx = targetCanvas.getContext("2d");
+    const w = targetCanvas.width, h = targetCanvas.height;
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.filter = "none";
     ctx.fillStyle = bgPalette.deepHex || "#06060B";
     ctx.fillRect(0, 0, w, h);
 
     if (state.iconCustomDataUrl) {
       const img = new Image();
-      img.onload = () => { ctx.filter = "none"; ctx.drawImage(img, 0, 0, w, h); };
+      img.onload = () => {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, w, h);
+      };
       img.src = state.iconCustomDataUrl;
       ctx.restore();
       return;
     }
 
     if (logoLoaded) {
-      const pad = Math.round(officialLogo.width * 0.085);
+      const pad = Math.round(officialLogo.width * 0.095);
       const sw = officialLogo.width - pad * 2;
       const sh = officialLogo.height - pad * 2;
       ctx.drawImage(officialLogo, pad, pad, sw, sh, 0, 0, w, h);
@@ -2619,6 +2591,11 @@
       }
     }
     ctx.restore();
+  }
+
+  function drawIcon() {
+    drawIconToCanvas(iconCanvas);
+    drawIconToCanvas(document.getElementById("captionIconCanvas"));
   }
 
   function getIconBase64PNG() {
