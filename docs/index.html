@@ -346,7 +346,137 @@
   }
   .mini-btn:active { transform: scale(0.96); }
 
-  /* Exact Windows GoldButton (Hero Connect / Disconnect + Shimmer Wave + Glow Pulse) */
+  /* Mobile Hero Power Orb -> Tic-Tac Pill Morphing Container */
+  .hero-orb-stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 14px 0 18px;
+    transition: padding 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  body.log-open .hero-orb-stage {
+    padding: 0;
+  }
+
+  .orb-ring-host {
+    position: relative;
+    width: 236px;
+    height: 236px;
+    border-radius: 999px;
+    transition: width 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  body.log-open .orb-ring-host {
+    width: 100%;
+    height: 64px;
+  }
+
+  /* Concentric glowing energy ring around the circular orb (tucks smoothly when morphed to pill) */
+  .orb-ring-host::before {
+    content: "";
+    position: absolute;
+    inset: -11px;
+    border-radius: 999px;
+    border: 1.4px solid rgba(196, 181, 253, 0.36);
+    box-shadow: 0 0 18px rgba(124, 58, 237, 0.30), inset 0 0 14px rgba(124, 58, 237, 0.22);
+    pointer-events: none;
+    transition: inset 0.36s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.28s ease;
+    animation: orbRingIdle 3.7s ease-in-out infinite;
+  }
+  body.state-active .orb-ring-host::before {
+    border-color: rgba(237, 233, 254, 0.52);
+    box-shadow: 0 0 26px rgba(139, 92, 246, 0.55), inset 0 0 18px rgba(124, 58, 237, 0.32);
+    animation: orbRingActive 2.3s ease-in-out infinite;
+  }
+  body.state-connecting .orb-ring-host::before {
+    border-color: rgba(237, 233, 254, 0.78);
+    animation: orbRingRipple 1.15s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+  }
+  body.log-open .orb-ring-host::before {
+    inset: -3px;
+    opacity: 0;
+  }
+  @keyframes orbRingIdle {
+    0%, 100% { transform: scale(0.985); opacity: 0.42; }
+    50%      { transform: scale(1.03);  opacity: 0.85; }
+  }
+  @keyframes orbRingActive {
+    0%, 100% { transform: scale(0.99);  opacity: 0.55; }
+    50%      { transform: scale(1.045); opacity: 1; }
+  }
+  @keyframes orbRingRipple {
+    0%   { transform: scale(0.96); opacity: 0.95; }
+    100% { transform: scale(1.12); opacity: 0; }
+  }
+
+  /* Morphing VPN Orb <-> Tic-Tac Pill Button */
+  #btnConnect.vpn-orb {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    padding: 18px;
+    gap: 8px;
+    background: radial-gradient(circle at 50% 28%, #2A1662 0%, #150A36 62%, #0C0620 100%);
+    transition: transform 0.12s ease, padding 0.36s cubic-bezier(0.32, 0.72, 0, 1), gap 0.36s ease, background 0.28s ease, box-shadow 0.28s ease, filter 0.15s ease;
+  }
+  #btnConnect.vpn-orb.primary-fill {
+    background: radial-gradient(circle at 50% 26%, #9466FA 0%, #7C3AED 48%, #4C1D95 100%);
+  }
+  body.log-open #btnConnect.vpn-orb {
+    padding: 8px 18px;
+    gap: 2px;
+    background: linear-gradient(180deg, #1E1148 0%, #100829 100%);
+  }
+  body.log-open #btnConnect.vpn-orb.primary-fill {
+    background: linear-gradient(180deg, #7C3AED 0%, #4C1D95 100%);
+  }
+
+  #btnConnect.vpn-orb .orb-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: gap 0.3s ease;
+  }
+  body.log-open #btnConnect.vpn-orb .orb-main {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  #btnConnect.vpn-orb .orb-icon {
+    width: 58px;
+    height: 58px;
+    filter: drop-shadow(0 0 14px rgba(237, 233, 254, 0.72));
+    transition: width 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1), filter 0.28s ease;
+  }
+  body.log-open #btnConnect.vpn-orb .orb-icon {
+    width: 17px;
+    height: 17px;
+    filter: drop-shadow(0 0 6px rgba(237, 233, 254, 0.45));
+  }
+
+  #btnConnect.vpn-orb .btn-title-text {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    transition: font-size 0.32s ease;
+  }
+  body.log-open #btnConnect.vpn-orb .btn-title-text {
+    font-size: 16.5px;
+  }
+
+  #btnConnect.vpn-orb .btn-sub {
+    font-size: 9.5px;
+    letter-spacing: 1.05px;
+    opacity: 0.92;
+    transition: font-size 0.3s ease, opacity 0.25s ease;
+  }
+  body.log-open #btnConnect.vpn-orb .btn-sub {
+    font-size: 9px;
+    letter-spacing: 0.85px;
+  }
+
+  /* Exact Windows GoldButton (Setup install button + base hero styles) */
   .btn-hero {
     position: relative;
     overflow: hidden;
@@ -908,18 +1038,22 @@
   <!-- =================================================================== -->
   <section id="view-app" class="hidden">
     <div class="neon-card hero-card">
-      <button id="btnConnect" class="btn-hero primary-fill" type="button">
-        <span class="btn-title">
-          <svg viewBox="0 0 20 20" fill="none" stroke="#EDE9FE" stroke-width="1.85" stroke-linecap="round">
-            <path d="M14.6 5.4a6.8 6.8 0 1 1-9.2 0" />
-            <line x1="10" y1="2.2" x2="10" y2="9.4" />
-          </svg>
-          <span id="btnConnectLabel">Connect</span>
-        </span>
-        <span id="btnConnectSub" class="btn-sub">START REMOTE TUNNEL</span>
-      </button>
+      <div class="hero-orb-stage">
+        <div class="orb-ring-host">
+          <button id="btnConnect" class="btn-hero vpn-orb primary-fill" type="button">
+            <span class="orb-main">
+              <svg class="orb-icon" viewBox="0 0 24 24" fill="none" stroke="#EDE9FE" stroke-width="2" stroke-linecap="round">
+                <path d="M17.5 6.5a8.2 8.2 0 1 1-11 0" />
+                <line x1="12" y1="2.8" x2="12" y2="11.4" />
+              </svg>
+              <span id="btnConnectLabel" class="btn-title-text">Connect</span>
+            </span>
+            <span id="btnConnectSub" class="btn-sub">START REMOTE TUNNEL</span>
+          </button>
+        </div>
+      </div>
 
-      <div style="margin-top: 14px;">
+      <div style="margin-top: 12px;">
         <span class="lbl">Host 6-Digit Code</span>
         <div class="code-well">
           <input id="codeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
@@ -1424,6 +1558,7 @@
 
   $("btnToggleLog").addEventListener("click", () => {
     isLogOpen = !isLogOpen;
+    document.body.classList.toggle("log-open", isLogOpen);
     const lc = $("logCard");
     lc.classList.toggle("collapsed", !isLogOpen);
     $("lblToggleLog").textContent = isLogOpen ? "Live Tunnel ▴" : "Live Tunnel ▾";
