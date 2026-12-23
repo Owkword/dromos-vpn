@@ -11,32 +11,9 @@
 <title>Dromos VPN</title>
 <!--DROMOS_AUTO_CONFIG-->
 <style>
-  @font-face {
-    font-family: "Chakra Petch";
-    src: url("assets/ChakraPetch-Regular.ttf") format("truetype");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Chakra Petch";
-    src: url("assets/ChakraPetch-SemiBold.ttf") format("truetype");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Chakra Petch";
-    src: url("assets/ChakraPetch-Bold.ttf") format("truetype");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  /* Exact DromosUI.Theme palette from Windows DromosVPN.cs */
+  /* Exact DromosUI.Theme tokens from Windows DromosVPN.cs */
   :root {
     --bg-deep: #06060B;
-    --bg-track: #0B0B15;
     --bg-card-top: #10101D;
     --bg-card-bottom: #090913;
     --bg-field: #070710;
@@ -57,7 +34,7 @@
 
     --text-primary: #F6F4FF;
     --text-secondary: #B8B0D4;
-    --text-muted: #736B90;
+    --text-muted: #7C7499;
     --log-text: #DFDBF0;
     --log-ts: #6D658A;
     --log-ok: #E6D6FF;
@@ -69,333 +46,604 @@
   html, body {
     margin: 0; padding: 0; min-height: 100%;
     background-color: var(--bg-deep);
-    background-image:
-      radial-gradient(ellipse 85% 45% at 50% -10%, rgba(124, 58, 237, 0.28) 0%, rgba(76, 29, 149, 0.10) 45%, transparent 72%),
-      radial-gradient(circle at 85% 95%, rgba(139, 92, 246, 0.14) 0%, transparent 50%),
-      linear-gradient(180deg, #07070E 0%, #06060B 55%, #05050A 100%);
     color: var(--text-primary);
-    font-family: "Chakra Petch", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    /* Matches Windows Theme.FontUi / FontSemibold (Segoe UI Semibold -> SF Pro on iOS) */
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Procedural Obsidian Faceted Triangle Mesh Canvas (1:1 port of GetObsidianTriangleBackground) */
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
   }
 
   .wrap {
-    max-width: 460px; margin: 0 auto;
-    padding: calc(env(safe-area-inset-top, 14px) + 12px) 16px calc(env(safe-area-inset-bottom, 18px) + 26px);
-    display: flex; flex-direction: column; gap: 13px;
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 10px) + 10px) 14px calc(env(safe-area-inset-bottom, 16px) + 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
-  /* Header matching Windows DromosForm chrome */
-  .header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--accent-dim-line);
+  /* Minimal Windows Caption Bar */
+  .win-caption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 4px 2px;
   }
-  .brand-row { display: flex; align-items: center; gap: 11px; }
-  .brand-logo {
-    width: 40px; height: 40px; border-radius: 10px; object-fit: cover;
-    box-shadow: 0 0 14px rgba(124, 58, 237, 0.55), 0 0 0 1px rgba(216, 180, 254, 0.45);
+  .win-caption img {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    object-fit: cover;
   }
-  .brand h1 {
-    margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 2.2px;
-    color: var(--text-primary);
-    text-shadow: 0 0 16px rgba(139, 92, 246, 0.55);
-  }
-  .brand small {
-    display: block; margin-top: 1px; font-size: 9.5px; letter-spacing: 1.3px;
-    color: var(--accent-bright); font-weight: 600; text-transform: uppercase;
+  .win-caption span {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #D9CEFA;
+    letter-spacing: 0.2px;
   }
 
-  /* Neon-tube card matching Theme.PaintNeonCard */
-  .neon-card {
-    background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card-bottom) 100%);
-    border-radius: 14px; padding: 16px;
-    border: 1px solid rgba(139, 92, 246, 0.36);
+  /* Exact Windows RoleSegmentControl (Glowing Capsule Pill Switcher) */
+  .role-segment {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(8, 8, 16, 0.88);
+    border: 1px solid rgba(92, 68, 152, 0.48);
     box-shadow:
-      inset 0 1px 0 rgba(237, 233, 254, 0.10),
-      0 0 0 1px rgba(45, 31, 77, 0.55),
-      0 10px 28px rgba(0, 0, 0, 0.55);
+      0 0 10px rgba(124, 58, 237, 0.16),
+      inset 0 1px 4px rgba(0, 0, 0, 0.72);
+  }
+  .seg-btn {
+    appearance: none;
+    border: 1.3px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #8C84A8;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 10px 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+  }
+  .seg-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .seg-btn.active {
+    color: #FFFFFF;
+    background: linear-gradient(180deg, rgba(38, 21, 86, 0.96) 0%, rgba(19, 11, 44, 0.98) 100%);
+    border-color: var(--accent-tube);
+    box-shadow:
+      0 0 3px rgba(237, 233, 254, 0.60),
+      0 0 8px rgba(139, 92, 246, 0.65),
+      0 0 16px rgba(124, 58, 237, 0.40),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Exact Windows PaintNeonCard (3-layer Neon Light Tube border) */
+  .neon-card {
+    background: linear-gradient(180deg, rgba(16, 16, 29, 0.94) 0%, rgba(9, 9, 19, 0.96) 100%);
+    border-radius: 13px;
+    padding: 15px;
+    border: 1.4px solid #C8B8FE;
+    box-shadow:
+      0 0 2.5px rgba(237, 233, 254, 0.45),
+      0 0 7px rgba(139, 92, 246, 0.48),
+      0 0 18px rgba(124, 58, 237, 0.28),
+      inset 0 1px 0 rgba(237, 233, 254, 0.12);
     position: relative;
   }
-  .neon-card.active-glow {
-    border-color: rgba(196, 181, 253, 0.62);
+  .neon-card.dim {
+    border-color: rgba(167, 139, 250, 0.58);
     box-shadow:
-      inset 0 1px 0 rgba(237, 233, 254, 0.18),
-      0 0 18px rgba(124, 58, 237, 0.30),
-      0 0 2px rgba(237, 233, 254, 0.45),
-      0 12px 30px rgba(0, 0, 0, 0.60);
+      0 0 5px rgba(124, 58, 237, 0.28),
+      0 0 14px rgba(124, 58, 237, 0.16),
+      inset 0 1px 0 rgba(237, 233, 254, 0.08);
   }
-
-  /* MiniGoldButton style */
-  .mini-btn {
-    font-family: "Chakra Petch", sans-serif;
-    background: linear-gradient(180deg, #16112B 0%, #0D0B1B 100%);
-    color: var(--accent-bright);
-    border: 1px solid rgba(167, 139, 250, 0.42);
-    border-radius: 8px;
-    padding: 7px 12px;
-    font-size: 11.5px; font-weight: 700; letter-spacing: 0.5px;
-    cursor: pointer;
-    box-shadow: 0 0 10px rgba(124, 58, 237, 0.18);
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  }
-  .mini-btn:active { transform: scale(0.97); }
 
   .lbl {
-    font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px;
-    color: var(--accent-bright); text-transform: uppercase;
-    margin-bottom: 7px; display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.75px;
+    color: var(--accent-bright);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: block;
   }
 
-  /* GoldFieldPanel style */
+  /* Exact Windows GoldFieldPanel (recessed dark well + glowing filament border + inline pill button) */
   .code-well {
-    display: flex; align-items: center; gap: 8px;
-    background: var(--bg-log);
-    border: 1px solid var(--accent-rim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-field);
+    border: 1.35px solid #C4B5FD;
     border-radius: 10px;
     padding: 6px 8px 6px 12px;
-    margin-bottom: 13px;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 12px rgba(124, 58, 237, 0.14);
+    box-shadow:
+      0 0 3px rgba(237, 233, 254, 0.35),
+      0 0 9px rgba(124, 58, 237, 0.38),
+      inset 0 2px 8px rgba(0, 0, 0, 0.72);
   }
   .code-well:focus-within {
-    border-color: var(--accent-soft);
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 16px rgba(139, 92, 246, 0.35);
+    border-color: var(--accent-tube);
+    box-shadow:
+      0 0 4px rgba(237, 233, 254, 0.65),
+      0 0 14px rgba(139, 92, 246, 0.55),
+      inset 0 2px 8px rgba(0, 0, 0, 0.72);
   }
   .code-input {
-    flex: 1; background: transparent; border: 0; outline: none;
-    color: #F3EEFF;
-    font-family: "Chakra Petch", ui-monospace, monospace;
-    font-size: 28px; font-weight: 700; letter-spacing: 7px;
-    text-align: center; width: 100%; min-width: 0;
+    flex: 1;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-align: center;
+    width: 100%;
+    min-width: 0;
+  }
+  .code-input::placeholder { color: #3D3559; }
+
+  .code-subhint {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin: 7px 2px 0;
+    line-height: 1.35;
   }
 
-  .text-input {
-    width: 100%; background: var(--bg-log); color: var(--text-primary);
-    border: 1px solid var(--accent-rim); border-radius: 8px;
-    padding: 9px 11px; font-size: 13.5px; outline: none;
-    font-family: "Chakra Petch", sans-serif;
+  /* Exact Windows MiniGoldButton (Copy / Paste / Clear) */
+  .mini-btn {
+    font-family: inherit;
+    background: linear-gradient(180deg, #161329 0%, #0C0A18 100%);
+    color: var(--text-primary);
+    border: 1px solid rgba(167, 139, 250, 0.48);
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(124, 58, 237, 0.22);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
   }
-  .text-input:focus { border-color: var(--accent-soft); }
+  .mini-btn svg { width: 12px; height: 12px; }
+  .mini-btn:active { transform: scale(0.97); border-color: var(--accent-tube); }
 
-  /* Primary GoldButton style (Amethyst Neon Tube) */
-  .btn-primary {
-    width: 100%; padding: 16px 14px; border-radius: 11px; border: 1px solid rgba(237, 233, 254, 0.55);
-    font-family: "Chakra Petch", sans-serif;
-    background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 48%, #4C1D95 100%);
-    color: #FFFFFF; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  /* Exact Windows GoldButton (Hero Connect / Disconnect with hot neon tube border) */
+  .btn-hero {
+    width: 100%;
+    padding: 15px 14px;
+    border-radius: 11px;
+    border: 1.55px solid var(--accent-tube);
+    font-family: inherit;
+    /* Exact Windows Danger/Active dark amethyst glass with blazing neon outline */
+    background: linear-gradient(180deg, #1E1148 0%, #100829 100%);
+    color: #FFFFFF;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 0 22px rgba(124, 58, 237, 0.55),
-      0 6px 18px rgba(0, 0, 0, 0.5);
+      0 0 3px rgba(237, 233, 254, 0.72),
+      0 0 10px rgba(139, 92, 246, 0.72),
+      0 0 22px rgba(124, 58, 237, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.20);
     transition: transform 0.1s ease, filter 0.15s ease;
   }
-  .btn-primary:active { transform: scale(0.985); filter: brightness(1.08); }
-  .btn-primary:disabled { opacity: 0.55; }
-  .btn-primary .btn-title { font-size: 18px; font-weight: 700; letter-spacing: 0.8px; display: inline-flex; align-items: center; gap: 8px; }
-  .btn-primary .btn-sub { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--accent-tube); opacity: 0.9; text-transform: uppercase; }
-
-  /* Secondary GoldButton style */
-  .btn-sec {
-    flex: 1; padding: 11px 10px; border-radius: 10px;
-    font-family: "Chakra Petch", sans-serif;
-    background: linear-gradient(180deg, #131224 0%, #0A0A14 100%);
-    color: var(--text-primary);
-    border: 1px solid rgba(139, 92, 246, 0.35);
-    font-size: 12.5px; font-weight: 600; letter-spacing: 0.4px;
-    cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.06);
+  .btn-hero.primary-fill {
+    background: linear-gradient(180deg, #7C3AED 0%, #4C1D95 100%);
+    border-color: var(--accent-tube);
+    box-shadow:
+      0 0 3px rgba(237, 233, 254, 0.65),
+      0 0 12px rgba(139, 92, 246, 0.72),
+      0 0 24px rgba(124, 58, 237, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
-  .btn-sec:active { transform: scale(0.98); border-color: var(--accent-bright); }
+  .btn-hero:active { transform: scale(0.985); filter: brightness(1.1); }
+  .btn-hero:disabled { opacity: 0.55; }
+  .btn-hero .btn-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-hero .btn-title svg { width: 16px; height: 16px; }
+  .btn-hero .btn-sub {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    color: var(--accent-bright);
+    text-transform: uppercase;
+  }
 
-  .row { display: flex; gap: 8px; align-items: center; }
+  /* Exact Windows Secondary GoldButton row (Ping / Check IP / Live Tunnel) */
+  .btn-sec {
+    flex: 1;
+    padding: 11px 10px;
+    border-radius: 10px;
+    font-family: inherit;
+    background: linear-gradient(180deg, #10101F 0%, #0A0A14 100%);
+    color: var(--text-primary);
+    border: 1.25px solid rgba(167, 139, 250, 0.55);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow:
+      0 0 6px rgba(124, 58, 237, 0.26),
+      inset 0 1px 0 rgba(237, 233, 254, 0.08);
+  }
+  .btn-sec svg { width: 14px; height: 14px; color: var(--accent-bright); flex-shrink: 0; }
+  .btn-sec:active {
+    transform: scale(0.98);
+    border-color: var(--accent-tube);
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.55);
+  }
 
-  /* Status Pill matching Windows statusPill */
+  .row { display: flex; gap: 9px; align-items: center; }
+
+  /* Exact Windows statusPill */
   .status-pill {
-    display: flex; align-items: center; gap: 10px;
-    background: var(--pill-bg);
-    border: 1px solid rgba(139, 92, 246, 0.36);
-    border-radius: 10px; padding: 10px 12px;
-    box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.06), 0 0 14px rgba(124, 58, 237, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: linear-gradient(180deg, rgba(16, 15, 29, 0.94) 0%, rgba(10, 10, 20, 0.96) 100%);
+    border: 1.35px solid #C4B5FD;
+    border-radius: 10px;
+    padding: 10px 11px;
+    box-shadow:
+      0 0 2.5px rgba(237, 233, 254, 0.35),
+      0 0 8px rgba(124, 58, 237, 0.38);
   }
   @keyframes pulseDot {
-    0%, 100% { box-shadow: 0 0 6px var(--accent-mid), 0 0 0 2px rgba(124, 58, 237, 0.28); }
-    50%      { box-shadow: 0 0 14px var(--accent-tube), 0 0 0 5px rgba(124, 58, 237, 0.40); }
+    0%, 100% { box-shadow: 0 0 6px var(--accent-mid), 0 0 0 2px rgba(124, 58, 237, 0.32); }
+    50%      { box-shadow: 0 0 14px var(--accent-tube), 0 0 0 4px rgba(139, 92, 246, 0.45); }
   }
   .dot {
-    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
     background: var(--accent-tube);
     animation: pulseDot 2.2s ease-in-out infinite;
   }
   .dot.err { background: var(--error); animation: none; box-shadow: 0 0 8px var(--error); }
-  .status-text { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); flex: 1; line-height: 1.3; }
+  .status-text {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+    line-height: 1.25;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .telemetry-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
   .telemetry-pill {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 10.5px; font-weight: 700; color: var(--accent-bright);
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #E2D9FF;
     background: var(--telemetry-bg);
-    border: 1px solid rgba(167, 139, 250, 0.35);
-    padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+    border: 1px solid rgba(167, 139, 250, 0.42);
+    padding: 2px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
   }
   .telemetry-pill.hi {
-    background: var(--telemetry-hi); color: #fff;
+    background: var(--telemetry-hi);
+    color: #FFFFFF;
     border-color: rgba(237, 233, 254, 0.65);
-    box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+    box-shadow: 0 0 8px rgba(124, 58, 237, 0.45);
   }
 
-  /* Log console matching Windows logField */
+  /* Exact Windows LIVE TUNNEL CONSOLE */
   .console-wrap {
-    background: var(--bg-log);
-    border: 1px solid var(--accent-rim);
-    border-radius: 10px; padding: 10px 12px;
+    background: rgba(5, 5, 10, 0.96);
+    border: 1.35px solid #C4B5FD;
+    border-radius: 11px;
+    padding: 10px 12px;
+    box-shadow:
+      0 0 2.5px rgba(237, 233, 254, 0.30),
+      0 0 10px rgba(124, 58, 237, 0.32);
+  }
+  .console-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
   }
   .console {
-    max-height: 175px; overflow-y: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px; line-height: 1.48; color: var(--log-text);
+    max-height: 175px;
+    overflow-y: auto;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.48;
+    color: var(--log-text);
+    word-break: break-word;
   }
   .console .ts { color: var(--log-ts); }
   .console .ok { color: var(--log-ok); }
   .console .err { color: var(--error); }
+
   .hidden { display: none !important; }
 
-  /* Guided setup & Icon Studio */
-  .icon-stage {
-    display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
-    background: var(--bg-log); border: 1px solid var(--accent-rim);
-    border-radius: 12px; padding: 12px;
-  }
-  #iconCanvas {
-    width: 78px; height: 78px; border-radius: 18px; flex-shrink: 0;
-    box-shadow: 0 0 18px rgba(124, 58, 237, 0.38), 0 6px 16px rgba(0, 0, 0, 0.7);
-    border: 1px solid rgba(216, 180, 254, 0.35);
-  }
-  .presets {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
-  }
-  .preset-btn {
-    font-family: "Chakra Petch", sans-serif;
-    border: 1px solid var(--accent-rim); border-radius: 8px;
-    padding: 7px 3px; background: var(--bg-log); color: var(--text-secondary);
-    font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
-  }
-  .preset-btn.active {
-    border-color: var(--accent-tube); color: #fff;
-    background: rgba(124, 58, 237, 0.28);
-    box-shadow: 0 0 10px rgba(124, 58, 237, 0.35);
-  }
-  .swatch {
-    width: 18px; height: 18px; border-radius: 5px; margin: 0 auto 4px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-  }
-  .hero-step {
-    display: flex; align-items: flex-start; gap: 10px;
-    background: var(--bg-log); border: 1px solid var(--accent-dim-line);
-    border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
-    font-size: 12.5px; line-height: 1.42; color: var(--text-secondary);
-  }
-  .hero-step strong { color: var(--text-primary); }
-  .num {
-    width: 22px; height: 22px; line-height: 22px; text-align: center;
-    border-radius: 6px; background: linear-gradient(180deg, var(--accent-mid), var(--accent-deep));
-    color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0;
-    border: 1px solid rgba(237, 233, 254, 0.45);
-  }
-  .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+  /* Setup & Icon Studio elements */
   .host-badge {
-    font-size: 11.5px; font-weight: 600; line-height: 1.38;
-    padding: 8px 10px; border-radius: 9px; margin-bottom: 12px;
-    background: var(--bg-log); border: 1px solid var(--accent-rim);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.38;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin: 8px 0 13px;
+    background: var(--bg-log);
+    border: 1px solid rgba(167, 139, 250, 0.35);
     color: var(--text-secondary);
   }
-  .host-badge.ok { border-color: rgba(167, 139, 250, 0.65); color: var(--log-ok); background: rgba(124, 58, 237, 0.14); }
-  .host-badge.warn { border-color: rgba(255, 125, 168, 0.65); color: var(--error); background: rgba(255, 125, 168, 0.08); }
-  .subtle-link {
-    font-family: "Chakra Petch", sans-serif;
-    background: none; border: 0; color: var(--accent-soft); font-size: 12px; font-weight: 600;
-    text-decoration: underline; cursor: pointer; padding: 4px; width: 100%; text-align: center;
+  .host-badge.ok {
+    border-color: var(--accent-core);
+    color: var(--log-ok);
+    background: rgba(124, 58, 237, 0.16);
+    box-shadow: 0 0 8px rgba(124, 58, 237, 0.25);
   }
+  .host-badge.warn {
+    border-color: rgba(255, 125, 168, 0.72);
+    color: var(--error);
+    background: rgba(255, 125, 168, 0.08);
+  }
+
+  .icon-stage {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 10px;
+    background: var(--bg-field);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    border-radius: 10px;
+    padding: 11px;
+  }
+  #iconCanvas {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 0 14px rgba(124, 58, 237, 0.42), 0 4px 14px rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(216, 180, 254, 0.45);
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 13px;
+  }
+  .preset-btn {
+    font-family: inherit;
+    border: 1px solid rgba(167, 139, 250, 0.30);
+    border-radius: 8px;
+    padding: 7px 3px;
+    background: var(--bg-field);
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .preset-btn.active {
+    border-color: var(--accent-tube);
+    color: #FFFFFF;
+    background: rgba(124, 58, 237, 0.30);
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.45);
+  }
+  .swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    margin: 0 auto 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .text-input {
+    width: 100%;
+    background: var(--bg-field);
+    color: var(--text-primary);
+    border: 1px solid rgba(167, 139, 250, 0.38);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+  }
+  .text-input:focus { border-color: var(--accent-tube); }
+
+  .step-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: rgba(7, 7, 16, 0.90);
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    border-radius: 9px;
+    padding: 10px 11px;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.42;
+    color: var(--text-secondary);
+  }
+  .step-box strong { color: var(--text-primary); }
+  .num {
+    width: 21px;
+    height: 21px;
+    line-height: 21px;
+    text-align: center;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #8B5CF6, #4C1D95);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    border: 1px solid rgba(237, 233, 254, 0.55);
+  }
+  .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.38; }
+
   details summary {
-    cursor: pointer; font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px;
-    color: var(--accent-bright); padding: 6px 0; list-style: none; text-transform: uppercase;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--accent-bright);
+    padding: 8px 2px 2px;
+    list-style: none;
+    text-transform: uppercase;
   }
   .switch-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 6px 0; font-size: 12.5px; color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--text-secondary);
   }
-  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
   input[type="range"] { width: 100%; accent-color: var(--accent-mid); }
 </style>
 </head>
 <body>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+
 <div class="wrap">
-  <div class="header">
-    <div class="brand-row">
-      <img class="brand-logo" src="assets/logo.png" alt="Dromos VPN" />
-      <div class="brand">
-        <h1>DROMOS VPN</h1>
-        <small id="headerSub">CLOUD RELAY • AUTO-DNS PRESERVED</small>
-      </div>
-    </div>
-    <button id="btnModeSwitch" class="mini-btn" type="button">Setup / Icon</button>
+  <!-- Minimal Windows Title Bar -->
+  <div class="win-caption">
+    <img src="assets/logo.png" alt="Dromos VPN" />
+    <span>Dromos VPN</span>
+  </div>
+
+  <!-- Exact Windows RoleSegmentControl -->
+  <div class="role-segment" role="tablist">
+    <button id="tabSetup" class="seg-btn" type="button" role="tab">
+      <!-- Windows Host Icon SVG -->
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter">
+        <polyline points="2,10 10,2.5 18,10" />
+        <polyline points="4.5,9.5 4.5,15.2 6.5,17.2 13.5,17.2 15.5,15.2 15.5,9.5" />
+      </svg>
+      <span>Setup &amp; Icon</span>
+    </button>
+    <button id="tabClient" class="seg-btn active" type="button" role="tab">
+      <!-- Windows Laptop/Client Icon SVG -->
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter">
+        <polygon points="5,4 15,4 16.5,5.5 16.5,13 3.5,13 3.5,5.5" />
+        <polyline points="1.8,16.5 3.4,14.3 16.6,14.3 18.2,16.5" />
+      </svg>
+      <span>Remote Client</span>
+    </button>
   </div>
 
   <!-- =================================================================== -->
-  <!-- VIEW A: 1-TAP SAFARI INSTALLER (Auto-shown when opened in Safari)   -->
+  <!-- VIEW A: 1-MINUTE SETUP & ICON STUDIO                                -->
   <!-- =================================================================== -->
   <section id="view-setup">
-    <div class="neon-card active-glow">
-      <span class="lbl">1. Enter Your Home PC 6-Digit Code</span>
-      <div class="code-well" style="margin-bottom: 8px;">
+    <div class="neon-card">
+      <span class="lbl">Home PC 6-Digit Code</span>
+      <div class="code-well">
         <input id="setupCodeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
-        <button id="btnSetupPaste" class="mini-btn" style="padding: 8px 12px;" type="button">Paste</button>
+        <button id="btnSetupPaste" class="mini-btn" type="button">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <polygon points="8.5,3 15.5,3 17.5,5.2 17.5,14.8 8.5,14.8" />
+            <polyline points="8.5,16.8 3.2,16.8 3.2,7.8 8,7.8" />
+          </svg>
+          Paste
+        </button>
       </div>
       <div id="setupHostBadge" class="host-badge">Enter the 6-digit code shown on your Home PC Dromos VPN app.</div>
 
-      <span class="lbl">2. Home Screen Icon (Optional)</span>
+      <span class="lbl">Home Screen Icon</span>
       <div class="icon-stage">
         <canvas id="iconCanvas" width="180" height="180"></canvas>
         <div style="flex: 1;">
-          <div style="font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px;">Home Screen Icon</div>
-          <div class="hint" style="margin-bottom: 8px;">Official Dromos prism by default—tint to match any Apple loadout or upload a photo.</div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px;">Match Your Apple Loadout</div>
+          <div class="hint" style="margin-bottom: 8px;">Official Dromos prism by default—tint to any color or upload a custom image.</div>
           <div class="row">
-            <label class="mini-btn" style="padding: 6px 10px; font-size: 11px;">
+            <label class="mini-btn" style="padding: 5px 10px; font-size: 11px;">
               Upload Photo
               <input id="iconFileInput" type="file" accept="image/*" style="display: none;" />
             </label>
-            <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 6px 10px; font-size: 11px;" type="button">Reset</button>
+            <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 5px 10px; font-size: 11px;" type="button">Reset</button>
           </div>
         </div>
       </div>
 
       <div id="presetGrid" class="presets"></div>
 
-      <button id="btnInstallProfile" class="btn-primary" type="button">
-        <span class="btn-title">Install Dromos VPN</span>
-        <span class="btn-sub">HOME SCREEN ICON + SILENT IKEv2 MOBIKE</span>
+      <button id="btnInstallProfile" class="btn-hero primary-fill" type="button">
+        <span class="btn-title">
+          <!-- Windows Power Icon SVG -->
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M14.6 5.4a6.8 6.8 0 1 1-9.2 0" />
+            <line x1="10" y1="2.2" x2="10" y2="9.4" />
+          </svg>
+          Install Dromos VPN
+        </span>
+        <span class="btn-sub">HOME SCREEN APP + NATIVE IKEv2 TUNNEL</span>
       </button>
 
-      <div style="margin-top: 13px;">
-        <div class="hero-step">
-          <div class="num">1</div>
-          <div>Enter your <strong>6-digit code</strong> above, tap <strong>Install Dromos VPN</strong>, and tap <strong>Allow</strong> on Safari's prompt.</div>
-        </div>
-        <div class="hero-step">
-          <div class="num">2</div>
-          <div>Open <strong>Settings → General → VPN &amp; Device Management → Dromos VPN → Install</strong>. <span style="color:var(--text-muted);">(iOS says "Not Signed" because this free profile is generated for your own Home PC—that's normal.)</span></div>
-        </div>
-        <div class="hero-step" style="margin-bottom: 0;">
-          <div class="num">3</div>
-          <div>
-            In Apple <strong>Shortcuts</strong>, add 1 action: <strong>Set VPN → Toggle → Dromos VPN</strong> and name it <strong>Dromos VPN</strong>. Then open your new Home Screen icon and tap <strong>Connect</strong>!
-            <div style="margin-top: 7px;">
-              <button id="btnOpenShortcuts" class="mini-btn" style="padding: 6px 11px; font-size: 11px;" type="button">Open Shortcuts App</button>
-            </div>
+      <div class="step-box">
+        <div class="num">1</div>
+        <div>Tap <strong>Install Dromos VPN</strong> above → tap <strong>Allow</strong> → open <strong>Settings → General → VPN &amp; Device Management → Dromos VPN → Install</strong>. <span style="color:var(--text-muted);">(iOS shows "Not Signed" for free self-hosted profiles—that's normal.)</span></div>
+      </div>
+
+      <div class="step-box" id="shortcutStepBox">
+        <div class="num">2</div>
+        <div style="flex: 1;">
+          <div id="shortcutStepText">
+            <strong>1-Tap Connect Shortcut:</strong> Add the official 1-action <strong>Dromos VPN</strong> toggle shortcut so tapping <strong>Connect</strong> inside your app toggles VPN instantly.
+          </div>
+          <div class="row" style="margin-top: 8px;">
+            <button id="btnInstallShortcut" class="mini-btn" style="flex: 1; padding: 7px 10px;" type="button">Add 1-Tap Toggle Shortcut</button>
           </div>
         </div>
       </div>
 
-      <details style="margin-top: 10px;">
-        <summary>Customize &amp; Advanced (Hue, Name, Relay, On-Demand) ▾</summary>
+      <details style="margin-top: 8px;">
+        <summary>Customize &amp; Advanced (Hue, Label, Relay, On-Demand) ▾</summary>
         <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
           <div>
             <span class="lbl" style="font-size: 10px;">Custom Icon Hue Shift (<span id="hueVal">0</span>°)</span>
@@ -405,13 +653,13 @@
             <span class="lbl" style="font-size: 10px;">Home Screen App Name</span>
             <input id="appLabelInput" class="text-input" type="text" maxlength="20" value="Dromos VPN" />
           </div>
-          <button id="btnUpdateIconOnly" class="mini-btn" style="padding: 9px; width: 100%;" type="button">Update Home Screen Icon Only (Keep VPN)</button>
+          <button id="btnUpdateIconOnly" class="mini-btn" style="padding: 8px; width: 100%;" type="button">Update Home Screen Icon Only (Keep VPN)</button>
           <div>
             <span class="lbl" style="font-size: 10px;">Server / Relay Address (Auto-Filled from Code)</span>
             <input id="relayHostInput" class="text-input" type="text" placeholder="Auto-detected from Home PC" />
           </div>
           <div class="switch-row">
-            <span>Always-On VPN (On-Demand — enable only after first successful connect)</span>
+            <span>Always-On VPN (On-Demand — enable only after first connect)</span>
             <input id="chkOnDemand" type="checkbox" />
           </div>
           <div>
@@ -425,42 +673,81 @@
         </div>
       </details>
     </div>
-
-    <button id="btnGoToApp" class="subtle-link" type="button">Already installed? Open Tunnel Controls →</button>
   </section>
 
   <!-- =================================================================== -->
-  <!-- VIEW B: EVERYDAY DROMOS APP (Matches Windows Remote Client Screen)  -->
+  <!-- VIEW B: EVERYDAY DROMOS APP (1:1 Match of Windows Remote Client)    -->
   <!-- =================================================================== -->
   <section id="view-app" class="hidden">
-    <div class="neon-card active-glow">
-      <span class="lbl">Enter Home PC 6-Digit Code</span>
-      <div class="code-well">
-        <input id="codeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
-        <button id="btnPaste" class="mini-btn" style="padding: 8px 12px;" type="button">Paste</button>
-      </div>
-
-      <button id="btnConnect" class="btn-primary" type="button">
-        <span class="btn-title">Connect / Disconnect</span>
-        <span class="btn-sub">START OR STOP REMOTE TUNNEL</span>
+    <div class="neon-card">
+      <button id="btnConnect" class="btn-hero" type="button">
+        <span class="btn-title">
+          <!-- Exact Windows Stop/Diamond Vector Icon SVG -->
+          <svg viewBox="0 0 20 20" fill="none">
+            <polygon points="10,2 18,10 10,18 2,10" stroke="#EDE9FE" stroke-width="1.6" stroke-linejoin="miter" />
+            <polygon points="10,6.4 13.6,10 10,13.6 6.4,10" fill="#EDE9FE" />
+          </svg>
+          Connect / Disconnect
+        </span>
+        <span class="btn-sub">TOGGLE REMOTE HOME PC TUNNEL</span>
       </button>
 
-      <div class="row" style="margin-top: 10px;">
-        <button id="btnCheckIP" class="btn-sec" type="button">Check My Public IP</button>
-        <button id="btnToggleLog" class="btn-sec" type="button">Live Tunnel ▾</button>
+      <div style="margin-top: 14px;">
+        <span class="lbl">Home PC 6-Digit Code</span>
+        <div class="code-well">
+          <input id="codeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+          <button id="btnPaste" class="mini-btn" type="button">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <polygon points="8.5,3 15.5,3 17.5,5.2 17.5,14.8 8.5,14.8" />
+              <polyline points="8.5,16.8 3.2,16.8 3.2,7.8 8,7.8" />
+            </svg>
+            Paste
+          </button>
+        </div>
+        <div class="code-subhint">Enter the 6-digit code shown on your Home PC host</div>
       </div>
     </div>
 
+    <!-- Exact Windows Status Pill Bar with Inline Telemetry -->
     <div class="status-pill" style="margin-top: 12px;">
       <div id="statusDot" class="dot"></div>
-      <div id="statusText" class="status-text">Remote Client Ready (10.7.0.3) • Tap Connect</div>
-      <div id="ipChip" class="telemetry-pill hi hidden"></div>
+      <div id="statusText" class="status-text">Client Ready • Tap Connect</div>
+      <div class="telemetry-group">
+        <span class="telemetry-pill">IKEv2</span>
+        <span class="telemetry-pill">10.7.0.3</span>
+        <span id="ipChip" class="telemetry-pill hi hidden"></span>
+      </div>
     </div>
 
+    <!-- Exact Windows Action Button Row -->
+    <div class="row" style="margin-top: 12px;">
+      <button id="btnCheckIP" class="btn-sec" type="button">
+        <!-- Exact Windows Faceted Hexagonal Globe Icon SVG -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="miter">
+          <polygon points="10,2 17,6 17,14 10,18 3,14 3,6" />
+          <polygon points="10,2 13.3,10 10,18 6.7,10" />
+          <line x1="3" y1="10" x2="17" y2="10" />
+        </svg>
+        Check My Public IP
+      </button>
+      <button id="btnToggleLog" class="btn-sec" type="button">
+        <!-- Exact Windows Terminal >_ Icon SVG -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter">
+          <polyline points="3.5,5.8 9,10 3.5,14.2" />
+          <line x1="10.6" y1="14" x2="17" y2="14" />
+        </svg>
+        <span id="lblToggleLog">Live Tunnel ▾</span>
+      </button>
+    </div>
+
+    <!-- Exact Windows LIVE TUNNEL CONSOLE -->
     <div id="logCard" class="console-wrap hidden" style="margin-top: 12px;">
-      <div class="row" style="justify-content: space-between; margin-bottom: 7px;">
-        <span class="lbl" style="margin: 0; font-size: 10px;">Live Tunnel Console</span>
-        <button id="btnClearLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">Clear</button>
+      <div class="console-head">
+        <span class="lbl" style="margin: 0; font-size: 10px; color: var(--text-secondary);">Live Tunnel Console</span>
+        <div class="row" style="gap: 6px;">
+          <button id="btnCopyLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">Copy</button>
+          <button id="btnClearLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">Clear</button>
+        </div>
       </div>
       <div id="consoleLog" class="console"></div>
     </div>
@@ -469,8 +756,150 @@
 
 <script>
 (() => {
+  // =========================================================================
+  // 1:1 PORT OF WINDOWS Theme.GetObsidianTriangleBackground + GetGlowAuraOverlay
+  // =========================================================================
+  function renderObsidianTriangleBg() {
+    const canvas = document.getElementById("bgCanvas");
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(window.innerWidth, 320);
+    const h = Math.max(window.innerHeight, 640);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Exact BgDeep fill
+    ctx.fillStyle = "#06060B";
+    ctx.fillRect(0, 0, w, h);
+
+    // Exact LCG RNG from DromosVPN.cs (seed = 902107)
+    let seed = 902107 >>> 0;
+    const nextRng = () => {
+      seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+      return seed >>> 0;
+    };
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const lerpRGB = (c1, c2, t) => {
+      const k = Math.max(0, Math.min(1, t));
+      return `rgb(${Math.round(lerp(c1[0], c2[0], k))},${Math.round(lerp(c1[1], c2[1], k))},${Math.round(lerp(c1[2], c2[2], k))})`;
+    };
+
+    const cols = 9;
+    const rows = Math.max(8, Math.round(h / 62));
+    const cellW = w / (cols - 1);
+    const cellH = h / (rows - 1);
+    const pts = [];
+
+    for (let r = 0; r < rows; r++) {
+      const row = [];
+      for (let c = 0; c < cols; c++) {
+        let x = c * cellW;
+        let y = r * cellH;
+        if (c > 0 && c < cols - 1) x += ((nextRng() % 1000) / 999 - 0.5) * cellW * 0.68;
+        if (r > 0 && r < rows - 1) y += ((nextRng() % 1000) / 999 - 0.5) * cellH * 0.68;
+        row.push([x, y]);
+      }
+      pts.push(row);
+    }
+
+    const darkObs = [6, 6, 11];     // #06060B
+    const midObs  = [17, 16, 33];   // #111021
+    const hiObs   = [25, 21, 51];   // #191533
+
+    for (let r = 0; r < rows - 1; r++) {
+      for (let c = 0; c < cols - 1; c++) {
+        const p00 = pts[r][c];
+        const p10 = pts[r][c + 1];
+        const p01 = pts[r + 1][c];
+        const p11 = pts[r + 1][c + 1];
+        const flip = (nextRng() & 1) === 0;
+        const tris = flip
+          ? [[p00, p10, p11], [p00, p11, p01]]
+          : [[p00, p10, p01], [p10, p11, p01]];
+
+        for (let ti = 0; ti < 2; ti++) {
+          const tri = tris[ti];
+          const cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+          const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3;
+          const topFade = Math.min(1, Math.max(0, (cy - 10) / 54));
+
+          const dx = tri[1][0] - tri[0][0];
+          const dy = tri[2][1] - tri[0][1];
+          const ang = Math.abs(Math.sin(dx * 0.031 + dy * 0.047 + cx * 0.011));
+          const rndShade = (nextRng() % 1000) / 999;
+          const facetVal = (0.35 * ang + 0.65 * rndShade) * topFade;
+
+          ctx.beginPath();
+          ctx.moveTo(tri[0][0], tri[0][1]);
+          ctx.lineTo(tri[1][0], tri[1][1]);
+          ctx.lineTo(tri[2][0], tri[2][1]);
+          ctx.closePath();
+
+          ctx.fillStyle = (facetVal < 0.65)
+            ? lerpRGB(darkObs, midObs, facetVal / 0.65)
+            : lerpRGB(midObs, hiObs, (facetVal - 0.65) / 0.35);
+          ctx.fill();
+
+          if (topFade > 0.08) {
+            const neonEdge = (rndShade > 0.78 && cy > 48);
+            ctx.strokeStyle = neonEdge
+              ? `rgba(167, 139, 250, ${(0.24 * topFade).toFixed(3)})`
+              : `rgba(45, 36, 82, ${(0.32 * topFade).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            if (neonEdge && rndShade > 0.89) {
+              ctx.beginPath();
+              ctx.moveTo(tri[0][0], tri[0][1]);
+              ctx.lineTo(tri[1][0], tri[1][1]);
+              ctx.strokeStyle = `rgba(124, 58, 237, ${(0.38 * topFade).toFixed(3)})`;
+              ctx.lineWidth = 2.6;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(tri[0][0], tri[0][1]);
+              ctx.lineTo(tri[1][0], tri[1][1]);
+              ctx.strokeStyle = `rgba(216, 180, 254, ${(0.55 * topFade).toFixed(3)})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+    }
+
+    // Exact GetGlowAuraOverlay radial glows
+    const g1 = ctx.createRadialGradient(w * 0.35, 140, 10, w * 0.35, 140, w * 0.72);
+    g1.addColorStop(0, "rgba(124, 58, 237, 0.24)");
+    g1.addColorStop(1, "rgba(124, 58, 237, 0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, w, h);
+
+    const g2 = ctx.createRadialGradient(w * 0.80, h * 0.72, 10, w * 0.80, h * 0.72, w * 0.65);
+    g2.addColorStop(0, "rgba(139, 92, 246, 0.16)");
+    g2.addColorStop(1, "rgba(139, 92, 246, 0)");
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, w, h);
+
+    // Seamless top fade to exact #06060B
+    const topFadeGrad = ctx.createLinearGradient(0, 0, 0, 34);
+    topFadeGrad.addColorStop(0, "#06060B");
+    topFadeGrad.addColorStop(1, "rgba(6, 6, 11, 0)");
+    ctx.fillStyle = topFadeGrad;
+    ctx.fillRect(0, 0, w, 34);
+  }
+  renderObsidianTriangleBg();
+  window.addEventListener("resize", renderObsidianTriangleBg);
+
+  // =========================================================================
+  // DROMOS iOS APP LOGIC
+  // =========================================================================
   const STORE_KEY = "dromos_ios_state_v4";
   const PERMANENT_APP_URL = "https://owkword.github.io/dromos-vpn/";
+  // Permanent 1-tap Apple iCloud Shortcut link (set once shared from any iPhone)
+  const OFFICIAL_ICLOUD_SHORTCUT_URL = "";
   const DEFAULT_PSK = "DromosVPN-Universal-IKEv2-PSK-v1";
   const NTFY_RELAYS = [
     "https://ntfy.sh",
@@ -479,16 +908,15 @@
     "https://ntfy.hostux.net"
   ];
 
-  // Filter presets applied directly to the official Dromos Delta-prism logo.png
   const ICON_PRESETS = [
-    { id: "original", name: "Dromos",   swatch: "linear-gradient(135deg,#0B081A,#7C3AED)", filter: "none", hue: 0 },
-    { id: "glass",    name: "Glass",    swatch: "linear-gradient(135deg,#E2E8F0,#94A3B8)", filter: "grayscale(1) brightness(1.45) contrast(1.08)", hue: 0 },
-    { id: "obsidian", name: "Obsidian", swatch: "linear-gradient(135deg,#111116,#4B5563)", filter: "grayscale(1) contrast(1.18) brightness(0.95)", hue: 0 },
-    { id: "cyan",     name: "Cyan",     swatch: "linear-gradient(135deg,#061826,#22D3EE)", filter: "hue-rotate(-88deg) saturate(1.25)", hue: 272 },
-    { id: "emerald",  name: "Emerald",  swatch: "linear-gradient(135deg,#061C12,#34D399)", filter: "hue-rotate(-145deg) saturate(1.25)", hue: 215 },
-    { id: "crimson",  name: "Crimson",  swatch: "linear-gradient(135deg,#200610,#FB7185)", filter: "hue-rotate(85deg) saturate(1.3)", hue: 85 },
-    { id: "gold",     name: "Gold",     swatch: "linear-gradient(135deg,#1E1405,#FBBF24)", filter: "hue-rotate(138deg) saturate(1.35) brightness(1.05)", hue: 138 },
-    { id: "rose",     name: "Ultrapink",swatch: "linear-gradient(135deg,#220820,#F472B6)", filter: "hue-rotate(48deg) saturate(1.3)", hue: 48 }
+    { id: "original", name: "Dromos",    swatch: "linear-gradient(135deg,#0B081A,#7C3AED)", filter: "none", hue: 0 },
+    { id: "glass",    name: "Glass",     swatch: "linear-gradient(135deg,#E2E8F0,#94A3B8)", filter: "grayscale(1) brightness(1.45) contrast(1.08)", hue: 0 },
+    { id: "obsidian", name: "Obsidian",  swatch: "linear-gradient(135deg,#111116,#4B5563)", filter: "grayscale(1) contrast(1.18) brightness(0.95)", hue: 0 },
+    { id: "cyan",     name: "Cyan",      swatch: "linear-gradient(135deg,#061826,#22D3EE)", filter: "hue-rotate(-88deg) saturate(1.25)", hue: 272 },
+    { id: "emerald",  name: "Emerald",   swatch: "linear-gradient(135deg,#061C12,#34D399)", filter: "hue-rotate(-145deg) saturate(1.25)", hue: 215 },
+    { id: "crimson",  name: "Crimson",   swatch: "linear-gradient(135deg,#200610,#FB7185)", filter: "hue-rotate(85deg) saturate(1.3)", hue: 85 },
+    { id: "gold",     name: "Gold",      swatch: "linear-gradient(135deg,#1E1405,#FBBF24)", filter: "hue-rotate(138deg) saturate(1.35) brightness(1.05)", hue: 138 },
+    { id: "rose",     name: "Ultrapink", swatch: "linear-gradient(135deg,#220820,#F472B6)", filter: "hue-rotate(48deg) saturate(1.3)", hue: 48 }
   ];
 
   const autoCfg = window.DROMOS_AUTO || {};
@@ -523,10 +951,7 @@
         s = { ...s, ...JSON.parse(raw) };
       } else {
         const oldRaw = localStorage.getItem("dromos_ios_state_v3");
-        if (oldRaw) {
-          const old = JSON.parse(oldRaw);
-          s = { ...s, ...old, onDemand: false };
-        }
+        if (oldRaw) s = { ...s, ...JSON.parse(oldRaw), onDemand: false };
       }
     } catch {}
     try {
@@ -550,7 +975,8 @@
   const $ = (id) => document.getElementById(id);
   const viewSetup = $("view-setup");
   const viewApp = $("view-app");
-  const btnModeSwitch = $("btnModeSwitch");
+  const tabSetup = $("tabSetup");
+  const tabClient = $("tabClient");
   const setupCodeInput = $("setupCodeInput");
   const setupHostBadge = $("setupHostBadge");
   const codeInput = $("codeInput");
@@ -572,18 +998,39 @@
   function renderMode() {
     viewSetup.classList.toggle("hidden", !showingSetup);
     viewApp.classList.toggle("hidden", showingSetup);
-    btnModeSwitch.textContent = showingSetup ? "Tunnel" : "Setup / Icon";
-    $("headerSub").textContent = showingSetup ? "1-MINUTE IPHONE SETUP" : "CLOUD RELAY • AUTO-DNS PRESERVED";
+    tabSetup.classList.toggle("active", showingSetup);
+    tabClient.classList.toggle("active", !showingSetup);
     if (showingSetup) drawIcon();
+    updateClientReadyLabel();
   }
 
-  btnModeSwitch.addEventListener("click", () => { showingSetup = !showingSetup; renderMode(); });
-  $("btnGoToApp").addEventListener("click", () => { showingSetup = false; renderMode(); });
-  $("btnOpenShortcuts").addEventListener("click", () => { window.location.href = "shortcuts://create-shortcut"; });
+  function updateClientReadyLabel() {
+    if (state.code && state.code.length === 6) {
+      statusText.textContent = `Client Ready • [${state.code}]`;
+    } else {
+      statusText.textContent = "Client Ready • Tap Connect";
+    }
+  }
+
+  tabSetup.addEventListener("click", () => { showingSetup = true; renderMode(); });
+  tabClient.addEventListener("click", () => { showingSetup = false; renderMode(); });
+
+  $("btnInstallShortcut").addEventListener("click", () => {
+    if (OFFICIAL_ICLOUD_SHORTCUT_URL) {
+      window.location.href = OFFICIAL_ICLOUD_SHORTCUT_URL;
+    } else {
+      window.location.href = "shortcuts://create-shortcut";
+    }
+  });
+  if (!OFFICIAL_ICLOUD_SHORTCUT_URL) {
+    $("shortcutStepText").innerHTML = 'In Apple <strong>Shortcuts</strong>, add 1 action: <strong>Set VPN → Toggle → Dromos VPN</strong> and name it <strong>Dromos VPN</strong>.';
+    $("btnInstallShortcut").textContent = "Open Shortcuts App";
+  }
+
   $("btnToggleLog").addEventListener("click", () => {
     const lc = $("logCard");
     lc.classList.toggle("hidden");
-    $("btnToggleLog").textContent = lc.classList.contains("hidden") ? "Live Tunnel ▾" : "Live Tunnel ▴";
+    $("lblToggleLog").textContent = lc.classList.contains("hidden") ? "Live Tunnel ▾" : "Live Tunnel ▴";
   });
 
   function logLine(msg, cls = "") {
@@ -668,7 +1115,7 @@
           setSetupBadge(`Home PC [${code}] Online. Set Server / Relay Address in Advanced if needed.`, "ok");
         }
       } else {
-        setSetupBadge(`Home PC [${code}] Online (${hostOnly}). Update Home PC to v1.0.3 for auto-IP detection.`, "ok");
+        setSetupBadge(`Home PC [${code}] Online (${hostOnly}). Update Home PC to v1.0.3+ for auto-IP detection.`, "ok");
       }
       return { baseUrl, info, fingerprint: res.fingerprint };
     } catch {
@@ -684,6 +1131,7 @@
     codeInput.value = clean;
     state.code = clean;
     saveState();
+    updateClientReadyLabel();
     if (triggerLookup) {
       if (clean.length === 6) lookupHomePCForSetup(clean);
       else setSetupBadge("Enter the 6-digit code shown on your Home PC Dromos VPN app.");
@@ -711,6 +1159,9 @@
       const digits = (txt || "").replace(/\D/g, "").slice(0, 6);
       if (digits) syncCode(digits, false);
     } catch { codeInput.focus(); }
+  });
+  $("btnCopyLog").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(consoleLog.innerText || ""); } catch {}
   });
   $("btnClearLog").addEventListener("click", () => { consoleLog.innerHTML = ""; });
 
@@ -803,7 +1254,6 @@
     }
 
     if (logoLoaded) {
-      // Crop slightly inside logo.png's outer transparent shadow margin so the iOS icon is full-bleed
       const pad = Math.round(officialLogo.width * 0.085);
       const sw = officialLogo.width - pad * 2;
       const sh = officialLogo.height - pad * 2;
@@ -1078,7 +1528,7 @@
       }
       const host = (state.relayHost || "").trim();
       if (!host) {
-        alert("Could not auto-detect your Home PC address. Make sure your Home PC is updated to v1.0.3 and running Host mode, or enter the Server / Relay Address under Customize & Advanced.");
+        alert("Could not auto-detect your Home PC address. Make sure your Home PC is updated to v1.0.3+ and running Host mode, or enter the Server / Relay Address under Customize & Advanced.");
         return;
       }
       const xml = `<?xml version="1.0" encoding="UTF-8"?>
