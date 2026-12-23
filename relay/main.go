@@ -68,6 +68,7 @@ type RelayServer struct {
 	mu           sync.RWMutex
 	hosts        map[[32]byte]*hostRegistration
 	knocksByIP   map[string]*knockEntry
+	lastKnock    *knockEntry
 	sessionsByID map[uint32]*clientSession
 	byIKESPI     map[uint64]*clientSession
 	byESPSPI     map[uint32]*clientSession
@@ -204,7 +205,15 @@ func (r *RelayServer) forwardFromClient(port uint16, src *net.UDPAddr, data []by
 
 	if sess == nil && isIKE {
 		// Bind a brand-new IKEv2 session using the authenticated /knock for this iPhone's IP
-		if kn, ok := r.knocksByIP[srcIP]; ok && now.Before(kn.expiresAt) {
+		// (or recent 15s knock fallback if cellular CGNAT uses a different egress IP for UDP vs TCP)
+		kn, ok := r.knocksByIP[srcIP]
+		if (!ok || !now.Before(kn.expiresAt)) && r.lastKnock != nil && now.Before(r.lastKnock.expiresAt) {
+			if r.lastKnock.expiresAt.Sub(now) > 75*time.Second { // within 15s of knock (90s TTL)
+				kn = r.lastKnock
+				ok = true
+			}
+		}
+		if ok && now.Before(kn.expiresAt) {
 			if _, hostOK := r.hosts[kn.codeHash]; hostOK {
 				cid := r.nextClientID
 				r.nextClientID++
@@ -216,6 +225,7 @@ func (r *RelayServer) forwardFromClient(port uint16, src *net.UDPAddr, data []by
 				}
 				r.sessionsByID[cid] = sess
 				r.byIKESPI[ikeSPI] = sess
+				log.Printf("[Relay] Bound iPhone %s (port %d, cid=%d) to Home PC", srcIP, port, cid)
 			}
 		}
 	}
@@ -317,12 +327,15 @@ func (r *RelayServer) HandleKnockHTTP(w http.ResponseWriter, req *http.Request) 
 	}
 
 	clientIP := extractClientIP(req)
-	r.mu.Lock()
-	r.knocksByIP[clientIP] = &knockEntry{
+	entry := &knockEntry{
 		codeHash:  codeHash,
 		expiresAt: time.Now().Add(90 * time.Second),
 	}
+	r.mu.Lock()
+	r.knocksByIP[clientIP] = entry
+	r.lastKnock = entry
 	r.mu.Unlock()
+	log.Printf("[Relay] Authenticated /knock from %s", clientIP)
 
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = fmt.Fprintf(w, `{"ok":true,"ip":%q,"ttl":90}`, clientIP)
