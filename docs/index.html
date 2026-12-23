@@ -1786,7 +1786,7 @@
       tunnelBusyText = tunnelConnected ? "Disconnecting..." : `Connecting to host [${code}]...`;
       renderConnectState();
       schedulePostTogglePolls();
-      const cbReturn = encodeURIComponent(`${PERMANENT_APP_URL}?returned=1`);
+      const cbReturn = encodeURIComponent(isStandalone ? "webapp://owkword.github.io/dromos-vpn/" : `${PERMANENT_APP_URL}?returned=1`);
       const scName = encodeURIComponent(state.shortcutName || "Dromos VPN");
       window.location.href = `shortcuts://x-callback-url/run-shortcut?name=${scName}&x-success=${cbReturn}&x-cancel=${cbReturn}`;
     } catch (e) {
