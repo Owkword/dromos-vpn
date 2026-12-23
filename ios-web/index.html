@@ -12,29 +12,6 @@
 <title>Dromos VPN</title>
 <!--DROMOS_AUTO_CONFIG-->
 <style>
-  /* Bundled Microsoft Selawik (open-source metric-compatible twin of Windows Segoe UI) */
-  @font-face {
-    font-family: "DromosUI";
-    src: url("assets/selawk.ttf") format("truetype");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "DromosUI";
-    src: url("assets/selawksb.ttf") format("truetype");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "DromosUI";
-    src: url("assets/selawkb.ttf") format("truetype");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-  }
-
   /* Exact DromosUI.Theme tokens from Windows DromosVPN.cs */
   :root {
     --bg-deep: #06060B;
@@ -72,12 +49,12 @@
     margin: 0; padding: 0; width: 100%; min-height: 100%; height: 100%;
     background-color: var(--bg-deep);
     color: var(--text-primary);
-    font-family: "DromosUI", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     overscroll-behavior-y: none;
     -webkit-font-smoothing: antialiased;
   }
   button, input, select, textarea {
-    font-family: "DromosUI", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: inherit;
   }
 
   /* Procedural Obsidian Faceted Triangle Mesh Canvas (full-bleed under iOS Home Indicator) */
@@ -154,9 +131,9 @@
   }
   .win-caption span {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     color: #F2ECFF;
-    letter-spacing: 0.15px;
+    letter-spacing: 0.3px;
   }
 
   /* Exact Windows RoleSegmentControl with smooth 260ms cubic sliding neon pill */
@@ -265,8 +242,8 @@
 
   .lbl {
     font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.65px;
+    font-weight: 700;
+    letter-spacing: 0.75px;
     color: var(--accent-bright);
     text-transform: uppercase;
     margin-bottom: 6px;
@@ -307,11 +284,10 @@
     border: 0;
     outline: none;
     color: #F3EEFF;
-    font-family: "DromosUI", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 26px;
+    font-family: inherit;
+    font-size: 27px;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 1.5px;
+    letter-spacing: 4px;
     text-align: center;
     width: 100%;
     min-width: 0;
@@ -553,16 +529,17 @@
     fill: rgba(167, 139, 250, 0.44);
   }
   .orb-title {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: 0.4px;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 1.9px;
+    text-transform: uppercase;
     color: #F6F4FF;
     text-shadow: 0 0 12px rgba(139, 92, 246, 0.68);
     white-space: nowrap;
   }
   body.state-connecting .orb-title {
-    font-size: 17px;
-    letter-spacing: 0.2px;
+    font-size: 15.5px;
+    letter-spacing: 1.1px;
   }
 
   .pill-content {
@@ -599,17 +576,18 @@
     filter: drop-shadow(0 0 6px rgba(196, 181, 253, 0.72));
   }
   .pill-title {
-    font-size: 16.5px;
-    font-weight: 600;
-    letter-spacing: 0.25px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
     color: #F6F4FF;
     text-shadow: 0 0 10px rgba(139, 92, 246, 0.62);
     white-space: nowrap;
   }
   .pill-sub {
     font-size: 8.5px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
     color: var(--accent-bright);
     text-transform: uppercase;
     opacity: 0.90;
@@ -795,7 +773,7 @@
     flex-shrink: 0;
   }
   .telemetry-pill {
-    font-family: "Consolas", "SF Mono", ui-monospace, monospace;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
     font-size: 10.5px;
     font-weight: 600;
     color: #E2D9FF;
@@ -878,7 +856,7 @@
     max-height: 36vh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    font-family: "Consolas", "SF Mono", ui-monospace, monospace;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
     font-size: 11px;
     line-height: 1.48;
     color: var(--log-text);
@@ -977,10 +955,9 @@
     border: 1px solid rgba(167, 139, 250, 0.38);
     border-radius: 8px;
     padding: 9px 11px;
-    font-size: 13.5px;
-    font-weight: 400;
+    font-size: 13px;
     outline: none;
-    font-family: "DromosUI", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: inherit;
   }
   .text-input:focus { border-color: var(--accent-tube); }
 
