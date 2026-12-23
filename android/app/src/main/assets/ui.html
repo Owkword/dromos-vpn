@@ -139,11 +139,18 @@
   }
   body.log-open .orb-ring-host::before { opacity: 0; }
 
+  /* Outer Perimeter Electric Corona Canvas — strictly AROUND the outside rim (never inside!) */
+  .outer-electric-canvas {
+    position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px);
+    z-index: 0; pointer-events: none; will-change: opacity; transition: opacity 0.22s ease;
+  }
+  body.is-morphing .outer-electric-canvas { opacity: 0; }
+
   #btnConnect.vpn-orb {
-    position: relative; width: 100%; height: 100%; border-radius: 999px; padding: 0; overflow: hidden;
+    position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 999px; padding: 0; overflow: hidden;
     border: 1.55px solid rgba(var(--core-rgb), 0.88); color: #FFF; cursor: pointer;
     background: radial-gradient(circle at 50% 42%, rgba(var(--ac-rgb), 0.36) 0%, rgba(22,12,48,0.95) 54%, #06050D 100%);
-    box-shadow: 0 0 20px rgba(var(--ac-rgb), 0.40), inset 0 0 28px rgba(var(--ac-rgb), 0.28);
+    box-shadow: 0 0 18px rgba(var(--ac-rgb), 0.38), inset 0 0 26px rgba(var(--ac-rgb), 0.26);
     will-change: transform;
   }
   #btnConnect.vpn-orb::before {
@@ -163,13 +170,9 @@
     position: absolute; top: 50%; left: 50%; z-index: 1; width: 484px; height: 264px;
     transform: translate3d(-50%,-50%,0); pointer-events: none; opacity: 0.88;
   }
-  .lightning-canvas {
-    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
-  }
-
-  /* Single shared foreground stage — Flip physically glides #connectPower & #connectTitle! */
+  /* Single shared foreground stage — pure GPU translate3d + scale morph (zero fontSize reflow!) */
   .orb-fg {
-    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding-bottom: 6px;
   }
@@ -180,10 +183,8 @@
   }
   .orb-prism-shell {
     position: absolute; inset: 0; width: 100%; height: 100%;
-    filter: drop-shadow(0 0 14px rgba(var(--mid-rgb), 0.74));
     will-change: transform, opacity;
   }
-  /* Shared Power icon: sits dead-center inside triangle hollow in circle mode, glides left of CONNECT in pill mode! */
   #connectPower {
     position: relative; z-index: 2;
     width: 34px; height: 34px; margin-top: 14px;
@@ -193,18 +194,15 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     margin-top: 4px;
   }
-  .orb-title-row {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  }
   #connectTitle {
-    font-size: 19px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase;
-    color: var(--text-primary); text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.72);
-    white-space: nowrap; will-change: transform;
+    font-size: 18px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text-primary); text-shadow: 0 0 10px rgba(var(--mid-rgb), 0.65);
+    white-space: nowrap; will-change: transform; transform-origin: center center;
   }
   #connectSub {
     font-size: 8.5px; font-weight: 700; letter-spacing: 0.9px; color: var(--accent-bright);
     text-transform: uppercase; white-space: nowrap;
-    opacity: 0; height: 0; overflow: hidden;
+    opacity: 0; height: 0; overflow: hidden; will-change: transform, opacity;
   }
 
   /* Target layout when collapsed into Tic-Tac Pill (GSAP Flip smoothly animates INTO this!) */
@@ -348,6 +346,7 @@
     <div class="hero-layout">
       <div class="hero-orb-stage">
         <div id="orbRingHost" class="orb-ring-host">
+          <canvas id="lightningCanvas" class="outer-electric-canvas" aria-hidden="true"></canvas>
           <button id="btnConnect" class="vpn-orb" type="button">
             <svg class="orb-bg-facets" viewBox="-120 -10 484 264" fill="none" aria-hidden="true">
               <polygon points="-120,66 -54,78 -24,72 -24,160 -70,170 -120,164" fill="rgba(var(--facet-rgb),0.44)" stroke="rgba(var(--mid-rgb),0.24)" stroke-width="1" />
@@ -367,12 +366,12 @@
               <polyline points="-116,118 -70,132 -24,72 54,48 146,56 182,-10" stroke="rgba(var(--bright-rgb),0.36)" stroke-width="1.2" />
               <polyline points="-116,86 -54,78 18,154 86,108 158,128 194,104 268,124 308,144 362,132" stroke="rgba(var(--core-rgb),0.32)" stroke-width="1.15" />
             </svg>
-            <canvas id="lightningCanvas" class="lightning-canvas"></canvas>
-            <!-- Single Shared Foreground: GSAP Flip glides #connectPower & #connectTitle cleanly! -->
+            <!-- Single Shared Foreground: pure GPU translate3d + scale morph! -->
             <span class="orb-fg">
               <span id="prismStage" class="orb-prism-stage">
                 <svg id="prismShell" class="orb-prism-shell" viewBox="0 0 100 100" fill="none" aria-hidden="true">
                   <defs>
+                    <radialGradient id="pAura" cx="50%" cy="56%" r="50%"><stop offset="0%" stop-color="var(--accent-mid)" stop-opacity="0.42" /><stop offset="65%" stop-color="var(--accent)" stop-opacity="0.14" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0" /></radialGradient>
                     <linearGradient id="pL" x1="15%" y1="5%" x2="55%" y2="95%"><stop offset="0%" stop-color="var(--accent-tube)" /><stop offset="52%" stop-color="var(--accent-core)" /><stop offset="100%" stop-color="var(--accent-bright)" /></linearGradient>
                     <linearGradient id="pR" x1="45%" y1="5%" x2="92%" y2="90%"><stop offset="0%" stop-color="var(--accent-soft)" /><stop offset="55%" stop-color="var(--accent-mid)" /><stop offset="100%" stop-color="var(--accent)" /></linearGradient>
                     <linearGradient id="pB" x1="8%" y1="80%" x2="92%" y2="80%"><stop offset="0%" stop-color="var(--accent-core)" /><stop offset="48%" stop-color="var(--accent-bright)" /><stop offset="100%" stop-color="var(--accent-mid)" /></linearGradient>
@@ -380,10 +379,11 @@
                     <linearGradient id="pFrost" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(26,20,48,0.56)" /><stop offset="100%" stop-color="rgba(14,11,28,0.66)" /></linearGradient>
                     <radialGradient id="pH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="var(--accent-mid)" stop-opacity="0.72" /><stop offset="52%" stop-color="var(--accent)" stop-opacity="0.30" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0" /></radialGradient>
                   </defs>
+                  <circle cx="50" cy="56" r="48" fill="url(#pAura)" />
                   <polygon points="50,4 4,86 23,74 50,27" fill="url(#pL)" />
                   <polygon points="50,4 96,86 77,74 50,27" fill="url(#pR)" />
                   <polygon points="4,86 96,86 77,74 23,74" fill="url(#pB)" />
-                  <polygon points="50,27 77,74 23,74" fill="url(#pFrost)" />
+                  <polygon points="50,27 77,74 23,74" fill="url(#pFrost)" stroke="rgba(237,233,254,0.20)" stroke-width="0.6" />
                   <circle cx="50" cy="56.5" r="19" fill="url(#pH)" />
                 </svg>
                 <svg id="connectPower" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -485,57 +485,95 @@
   };
   capImg.src = "logo.png";
 
-  // Procedural Electric Lightning Surge Engine
+  // Outer-Perimeter Electric Corona Engine (strictly around the OUTSIDE rim!)
+  const RIM_PAD = 24;
   const bolts = [];
   let nextBoltAt = 0;
-  function spawnBolt(w, h, boost = 1) {
-    const isCircle = (form !== "chromebook" && !isLogOpen);
-    let x1, y1, x2, y2;
-    if (isCircle) {
-      const a1 = Math.random() * Math.PI * 2;
-      const a2 = a1 + (0.9 + Math.random() * 1.9);
-      const r = Math.min(w, h) * 0.5;
-      x1 = w * 0.5 + Math.cos(a1) * r; y1 = h * 0.5 + Math.sin(a1) * r;
-      x2 = w * 0.5 + Math.cos(a2) * r; y2 = h * 0.5 + Math.sin(a2) * r;
-    } else {
-      x1 = Math.random() * w * 0.35; y1 = Math.random() * h;
-      x2 = w * (0.65 + Math.random() * 0.35); y2 = Math.random() * h;
+  let isMorphing = false;
+
+  function sampleRimPoint(u, bw, bh, cornerR) {
+    u = ((u % 1) + 1) % 1;
+    const r = Math.min(cornerR, bw * 0.5, bh * 0.5);
+    const sw = Math.max(0, bw - 2 * r);
+    const sh = Math.max(0, bh - 2 * r);
+    const q = Math.PI * 0.5 * r;
+    const total = 2 * sw + 2 * sh + 4 * q;
+    let d = u * total;
+    const xL = RIM_PAD + r, xR = RIM_PAD + bw - r;
+    const yT = RIM_PAD + r, yB = RIM_PAD + bh - r;
+    if (d < sw) return { x: xL + d, y: RIM_PAD, nx: 0, ny: -1 };
+    d -= sw;
+    if (d < q) { const a = -Math.PI * 0.5 + (d / q) * (Math.PI * 0.5); return { x: xR + Math.cos(a) * r, y: yT + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) }; }
+    d -= q;
+    if (d < sh) return { x: RIM_PAD + bw, y: yT + d, nx: 1, ny: 0 };
+    d -= sh;
+    if (d < q) { const a = (d / q) * (Math.PI * 0.5); return { x: xR + Math.cos(a) * r, y: yB + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) }; }
+    d -= q;
+    if (d < sw) return { x: xR - d, y: RIM_PAD + bh, nx: 0, ny: 1 };
+    d -= sw;
+    if (d < q) { const a = Math.PI * 0.5 + (d / q) * (Math.PI * 0.5); return { x: xL + Math.cos(a) * r, y: yB + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) }; }
+    d -= q;
+    if (d < sh) return { x: RIM_PAD, y: yB - d, nx: -1, ny: 0 };
+    d -= sh;
+    const a = Math.PI + (d / q) * (Math.PI * 0.5);
+    return { x: xL + Math.cos(a) * r, y: yT + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
+  }
+
+  function spawnOuterArc(bw, bh, boost = 1, startU = Math.random()) {
+    const cr = form === "chromebook" ? 12 : Math.min(bw, bh) * 0.5;
+    const span = (form === "chromebook" || isLogOpen ? 0.14 : 0.18) + Math.random() * 0.16;
+    const steps = 18;
+    const pts = [], branches = [];
+    const maxLift = (form === "chromebook" || isLogOpen ? (4.2 + Math.random() * 3.8) : (6.8 + Math.random() * 5.2)) * boost;
+    let prevLift = 0;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const env = Math.sin(Math.PI * t);
+      const p = sampleRimPoint(startU + span * t, bw, bh, cr);
+      const target = env * (2.2 + Math.random() * maxLift);
+      const lift = (i === 0 || i === steps) ? 0.5 : (prevLift * 0.35 + target * 0.65);
+      prevLift = lift;
+      pts.push([p.x + p.nx * lift, p.y + p.ny * lift]);
+      if (i > 4 && i < steps - 4 && branches.length < 2 && Math.random() < 0.22) {
+        const bPts = [[p.x + p.nx * lift, p.y + p.ny * lift]];
+        let bx = bPts[0][0], by = bPts[0][1];
+        const tx = -p.ny * (Math.random() < 0.5 ? 1 : -1), ty = p.nx * (Math.random() < 0.5 ? 1 : -1);
+        for (let k = 1; k <= 3; k++) {
+          bx += p.nx * (3.2 + Math.random() * 2.5) + tx * (Math.random() * 3.5);
+          by += p.ny * (3.2 + Math.random() * 2.5) + ty * (Math.random() * 3.5);
+          bPts.push([bx, by]);
+        }
+        branches.push(bPts);
+      }
     }
-    function sub(ax, ay, bx, by, disp, d) {
-      if (d <= 0) return [[ax, ay], [bx, by]];
-      const mx = (ax + bx) * 0.5 + (Math.random() - 0.5) * disp;
-      const my = (ay + by) * 0.5 + (Math.random() - 0.5) * disp;
-      return sub(ax, ay, mx, my, disp * 0.56, d - 1).slice(0, -1).concat(sub(mx, my, bx, by, disp * 0.56, d - 1));
-    }
-    const pts = sub(x1, y1, x2, y2, Math.min(w, h) * 0.30, 4);
-    const branches = [];
-    if (pts.length > 5 && Math.random() < 0.72) {
-      const [bx, by] = pts[2 + Math.floor(Math.random() * (pts.length - 4))];
-      branches.push(sub(bx, by, bx + (Math.random() - 0.5) * 52, by + (Math.random() - 0.5) * 48, 16, 3));
-    }
-    bolts.push({ pts, branches, life: 1, decay: 0.055 / boost, width: 1.45 * boost });
+    bolts.push({ pts, branches, life: 1, decay: 0.048 / boost, width: 1.05 * boost });
+    if (bolts.length > 10) bolts.shift();
   }
   function triggerSurgeBurst() {
-    const c = $("lightningCanvas");
-    if (!c) return;
-    for (let i = 0; i < 4; i++) spawnBolt(c.clientWidth || 230, c.clientHeight || 230, 1.35);
+    const host = $("orbRingHost");
+    if (!host) return;
+    const bw = host.clientWidth || 238, bh = host.clientHeight || 238;
+    const base = Math.random();
+    for (let i = 0; i < 4; i++) spawnOuterArc(bw, bh, 1.25, base + i * 0.25);
   }
   function tickLightning(now) {
     const c = $("lightningCanvas");
-    if (c) {
+    const host = $("orbRingHost");
+    if (c && host && !isMorphing) {
+      const bw = host.clientWidth || 238, bh = host.clientHeight || 238;
+      const cw = bw + RIM_PAD * 2, ch = bh + RIM_PAD * 2;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = c.clientWidth || 230, h = c.clientHeight || 230;
-      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
-        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) {
+        c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
       }
       const ctx = c.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      ctx.clearRect(0, 0, cw, ch);
 
       if (now >= nextBoltAt) {
-        if (isConnecting) { spawnBolt(w, h, 1.25); nextBoltAt = now + 180 + Math.random() * 240; }
-        else if (isConnected) { spawnBolt(w, h, 1.05); nextBoltAt = now + 750 + Math.random() * 1100; }
-        else { spawnBolt(w, h, 0.88); nextBoltAt = now + 1700 + Math.random() * 2200; }
+        if (isConnecting) { spawnOuterArc(bw, bh, 1.22); nextBoltAt = now + 150 + Math.random() * 190; }
+        else if (isConnected) { spawnOuterArc(bw, bh, 1.08); nextBoltAt = now + 520 + Math.random() * 750; }
+        else { spawnOuterArc(bw, bh, 0.92); nextBoltAt = now + 1100 + Math.random() * 1500; }
       }
       const drawSegs = (pts, alpha, lw, color) => {
         ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
@@ -545,13 +583,13 @@
       };
       for (let i = bolts.length - 1; i >= 0; i--) {
         const b = bolts[i];
-        const a = Math.max(0, b.life) * (0.72 + Math.random() * 0.28);
-        drawSegs(b.pts, a * 0.36, b.width * 4.5, "rgb(139,92,246)");
-        drawSegs(b.pts, a * 0.74, b.width * 2.0, "rgb(216,180,254)");
-        drawSegs(b.pts, a * 0.98, b.width * 0.85, "rgb(255,255,255)");
+        const a = Math.max(0, b.life) * (0.76 + Math.random() * 0.24);
+        drawSegs(b.pts, a * 0.34, b.width * 4.4, "rgb(139,92,246)");
+        drawSegs(b.pts, a * 0.78, b.width * 1.75, "rgb(216,180,254)");
+        drawSegs(b.pts, a * 0.96, b.width * 0.72, "rgb(255,255,255)");
         for (const br of b.branches) {
-          drawSegs(br, a * 0.30, b.width * 2.8, "rgb(139,92,246)");
-          drawSegs(br, a * 0.82, b.width * 0.7, "rgb(237,233,254)");
+          drawSegs(br, a * 0.28, b.width * 2.4, "rgb(139,92,246)");
+          drawSegs(br, a * 0.80, b.width * 0.65, "rgb(237,233,254)");
         }
         b.life -= b.decay;
         if (b.life <= 0) bolts.splice(i, 1);
@@ -617,6 +655,22 @@
     return `${h}:${m}:${s}`;
   }
 
+  function syncSegThumb(animate) {
+    const thumb = $("segThumb");
+    const targetBtn = (role === "server") ? $("tabHost") : $("tabClient");
+    if (!thumb || !targetBtn) return;
+    const w = targetBtn.offsetWidth;
+    const x = targetBtn.offsetLeft - 4;
+    if (w > 0) thumb.style.width = w + "px";
+    if (window.gsap) {
+      if (animate) gsap.to(thumb, { x, duration: 0.28, ease: "power3.out", overwrite: "auto", force3D: true });
+      else gsap.set(thumb, { x, force3D: true });
+    } else {
+      thumb.style.transform = `translate3d(${x}px, 0, 0)`;
+    }
+  }
+  window.addEventListener("resize", () => syncSegThumb(false));
+
   function renderUI(animateThumb = false) {
     const isCB = form === "chromebook";
     document.body.classList.toggle("form-chromebook", isCB);
@@ -625,9 +679,7 @@
     const isHost = role === "server";
     $("tabHost").classList.toggle("active", isHost);
     $("tabClient").classList.toggle("active", !isHost);
-    if (window.gsap) {
-      gsap.to("#segThumb", { xPercent: isHost ? 0 : 100, duration: animateThumb ? 0.36 : 0, ease: "back.out(1.25)", overwrite: "auto" });
-    }
+    syncSegThumb(animateThumb);
     $("codeInput").readOnly = isHost;
     $("codeInput").value = isHost ? hostCode : clientCode;
     $("lblCodeAction").textContent = isHost ? "Copy" : "Paste";
@@ -670,9 +722,9 @@
       bridge && bridge.pasteText();
     }
   });
-  $("btnConnect").addEventListener("pointerdown", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 0.955, duration: 0.12, ease: "power2.out" }); });
-  $("btnConnect").addEventListener("pointerup", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.48, ease: "elastic.out(1, 0.5)" }); });
-  $("btnConnect").addEventListener("pointerleave", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.24, ease: "power2.out" }); });
+  $("btnConnect").addEventListener("pointerdown", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 0.965, duration: 0.10, ease: "power2.out", force3D: true }); });
+  $("btnConnect").addEventListener("pointerup", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.26, ease: "power3.out", force3D: true }); });
+  $("btnConnect").addEventListener("pointerleave", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.20, ease: "power2.out", force3D: true }); });
   $("btnConnect").addEventListener("click", () => {
     triggerSurgeBurst();
     bridge && bridge.toggleConnect(role, role === "server" ? hostCode : clientCode);
@@ -680,29 +732,62 @@
   $("btnPing").addEventListener("click", () => bridge && bridge.pingTunnel());
   $("btnCheckIP").addEventListener("click", () => bridge && bridge.checkPublicIP());
 
-  // Butter-smooth GSAP Flip Shared-Element Circle <-> Tic-Tac Pill Morph!
+  // Silky 60-120fps Pure-GPU Shared-Element Morph (ZERO fontSize reflow, ZERO layout thrash!)
+  let activeMorphTl = null;
   $("btnToggleLog").addEventListener("click", () => {
-    const flipTargets = ["#orbRingHost", "#connectPower", "#connectTitle", "#codeBlock", "#statusPill", "#actionRow"];
-    const stateSnap = (window.Flip && form !== "chromebook") ? Flip.getState(flipTargets, { props: "fontSize,letterSpacing" }) : null;
+    const host = $("orbRingHost"), pwr = $("connectPower"), title = $("connectTitle"), sub = $("connectSub");
+    const shell = $("prismShell"), codeB = $("codeBlock"), statP = $("statusPill"), actR = $("actionRow"), logC = $("logCard");
+    if (activeMorphTl) { activeMorphTl.progress(1).kill(); activeMorphTl = null; }
+
+    if (form === "chromebook" || !window.gsap) {
+      isLogOpen = !isLogOpen;
+      document.body.classList.toggle("log-open", isLogOpen);
+      if (isLogOpen && window.gsap) gsap.fromTo(logC, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.30, ease: "power3.out", force3D: true });
+      return;
+    }
+
+    const r0 = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, cx: b.left + b.width * 0.5, cy: b.top + b.height * 0.5 }; };
+    const bOrb = r0(host), bPwr = r0(pwr), bTit = r0(title), bCode = r0(codeB), bStat = r0(statP), bAct = r0(actR);
+    const bLog = isLogOpen ? r0(logC) : null;
+
+    isMorphing = true;
+    document.body.classList.add("is-morphing");
+    bolts.length = 0;
+
     isLogOpen = !isLogOpen;
     document.body.classList.toggle("log-open", isLogOpen);
 
-    if (stateSnap && window.gsap) {
-      Flip.from(stateSnap, {
-        duration: 0.50,
-        ease: "expo.out",
-        prune: true,
-        simple: true
-      });
-      if (isLogOpen) {
-        gsap.to("#prismShell", { scale: 0.35, opacity: 0, duration: 0.24, ease: "power3.in", overwrite: "auto" });
-        gsap.fromTo("#connectSub", { opacity: 0, y: 7 }, { opacity: 0.90, y: 0, duration: 0.34, delay: 0.14, ease: "expo.out", overwrite: "auto" });
-        gsap.fromTo("#logCard", { opacity: 0, y: 18, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.44, delay: 0.08, ease: "expo.out", overwrite: "auto" });
-      } else {
-        gsap.fromTo("#prismShell", { scale: 0.45, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.48, delay: 0.08, ease: "back.out(1.35)", overwrite: "auto" });
+    const aOrb = r0(host), aPwr = r0(pwr), aTit = r0(title), aCode = r0(codeB), aStat = r0(statP), aAct = r0(actR);
+    const dur = 0.38, ease = "power3.inOut";
+    const tl = gsap.timeline({
+      defaults: { force3D: true },
+      onComplete: () => {
+        gsap.set([host, pwr, title, sub, shell, codeB, statP, actR, logC], { clearProps: "transform,width,height,opacity,position,left,top,zIndex" });
+        isMorphing = false;
+        document.body.classList.remove("is-morphing");
+        activeMorphTl = null;
       }
-    } else if (isLogOpen && window.gsap) {
-      gsap.fromTo("#logCard", { opacity: 0, y: 14, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: "expo.out" });
+    });
+    activeMorphTl = tl;
+
+    tl.fromTo(host, { width: bOrb.w, height: bOrb.h }, { width: aOrb.w, height: aOrb.h, duration: dur, ease }, 0);
+    tl.fromTo(pwr,   { x: bPwr.cx - aPwr.cx, y: bPwr.cy - aPwr.cy, scale: bPwr.w / Math.max(1, aPwr.w) }, { x: 0, y: 0, scale: 1, duration: dur, ease }, 0);
+    tl.fromTo(title, { x: bTit.cx - aTit.cx, y: bTit.cy - aTit.cy, scale: bTit.h / Math.max(1, aTit.h) }, { x: 0, y: 0, scale: 1, duration: dur, ease }, 0);
+    tl.fromTo(codeB, { y: bCode.t - aCode.t }, { y: 0, duration: dur, ease }, 0);
+    tl.fromTo(statP, { y: bStat.t - aStat.t }, { y: 0, duration: dur, ease }, 0);
+    tl.fromTo(actR,  { y: bAct.t  - aAct.t  }, { y: 0, duration: dur, ease }, 0);
+
+    if (isLogOpen) {
+      tl.fromTo(shell, { scale: 1, opacity: 1 }, { scale: 0.42, opacity: 0, duration: 0.20, ease: "power2.in" }, 0);
+      tl.fromTo(sub,   { opacity: 0, y: 5 },     { opacity: 0.90, y: 0, duration: 0.24, ease: "power2.out" }, 0.14);
+      tl.fromTo(logC,  { opacity: 0, y: 18 },    { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.06);
+    } else {
+      tl.fromTo(shell, { scale: 0.52, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.32, ease: "power3.out" }, 0.08);
+      if (bLog) {
+        const parentRect = document.querySelector(".wrap").getBoundingClientRect();
+        gsap.set(logC, { display: "flex", position: "absolute", left: bLog.l - parentRect.left, top: bLog.t - parentRect.top, width: bLog.w, opacity: 1, y: 0 });
+        tl.to(logC, { opacity: 0, y: 20, duration: 0.20, ease: "power2.in", onComplete: () => { logC.style.display = ""; } }, 0);
+      }
     }
   });
 

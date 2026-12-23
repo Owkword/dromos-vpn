@@ -144,6 +144,7 @@
   }
 
   #view-app {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -210,7 +211,6 @@
       0 0 9px rgba(var(--mid-rgb), 0.62),
       0 0 15px rgba(var(--ac-rgb), 0.36),
       inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    transform: translate3d(0%, 0, 0);
     will-change: transform;
     pointer-events: none;
   }
@@ -457,9 +457,25 @@
     100% { transform: translate3d(0, 0, 0) scale(1.13); opacity: 0; }
   }
 
-  /* Deep Cracked-Obsidian Reactor Orb <-> Sleek Tic-Tac Pill Button (ZERO animated box-shadow!) */
+  /* Outer Perimeter Electric Corona Canvas — strictly AROUND the outside rim (never inside!) */
+  .outer-electric-canvas {
+    position: absolute;
+    inset: -24px;
+    width: calc(100% + 48px);
+    height: calc(100% + 48px);
+    z-index: 0;
+    pointer-events: none;
+    will-change: opacity;
+    transition: opacity 0.22s ease;
+  }
+  body.is-morphing .outer-electric-canvas {
+    opacity: 0;
+  }
+
+  /* Deep Cracked-Obsidian Reactor Orb <-> Sleek Tic-Tac Pill Button (100% GPU-clean) */
   #btnConnect.vpn-orb {
     position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     border-radius: 999px;
@@ -470,12 +486,13 @@
     background:
       radial-gradient(circle at 50% 42%, rgba(var(--ac-rgb), 0.34) 0%, var(--orb-mid) 54%, var(--orb-edge) 100%);
     box-shadow:
-      0 0 20px rgba(var(--ac-rgb), 0.38),
-      inset 0 0 28px rgba(var(--ac-rgb), 0.28),
+      0 0 18px rgba(var(--ac-rgb), 0.36),
+      inset 0 0 26px rgba(var(--ac-rgb), 0.26),
       inset 0 1px 0 rgba(var(--tube-rgb), 0.18);
     animation: none;
     transform: translate3d(0, 0, 0);
-    transition: transform 0.12s ease, border-color 0.28s ease;
+    will-change: transform;
+    transition: border-color 0.26s ease;
   }
   #btnConnect.vpn-orb::after { display: none !important; }
 
@@ -532,21 +549,11 @@
     opacity: 0.78;
   }
 
-  /* Procedural Electric Lightning Surge Canvas layered between facets and 3D prism */
-  .lightning-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2;
-    pointer-events: none;
-  }
-
-  /* Single Shared Foreground Stage — GSAP Flip physically glides #connectPower & #connectTitle! */
+  /* Single Shared Foreground Stage — pure GPU translate3d + scale glide (zero font reflow!) */
   .orb-fg {
     position: absolute;
     inset: 0;
-    z-index: 3;
+    z-index: 2;
     pointer-events: none;
     display: flex;
     flex-direction: column;
@@ -568,7 +575,6 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 0 14px rgba(var(--mid-rgb), 0.74));
     will-change: transform, opacity;
   }
   #connectPower {
@@ -588,14 +594,15 @@
     margin-top: 4px;
   }
   #connectTitle {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 700;
-    letter-spacing: 1.9px;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
     color: var(--text-primary);
-    text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.70);
+    text-shadow: 0 0 10px rgba(var(--mid-rgb), 0.65);
     white-space: nowrap;
     will-change: transform;
+    transform-origin: center center;
   }
   body.state-connecting #connectTitle {
     font-size: 15.5px;
@@ -611,9 +618,10 @@
     opacity: 0;
     height: 0;
     overflow: hidden;
+    will-change: transform, opacity;
   }
 
-  /* Collapsed Tic-Tac Pill Target Layout (GSAP Flip smoothly animates INTO & OUT OF this!) */
+  /* Collapsed Tic-Tac Pill Target Layout (pure GPU transform morph — zero fontSize reflow!) */
   body.log-open .orb-fg {
     flex-direction: row;
     padding-bottom: 0;
@@ -638,7 +646,7 @@
   }
   body.log-open #connectTitle {
     font-size: 16px;
-    letter-spacing: 0.9px;
+    letter-spacing: 1.0px;
   }
   body.log-open #connectSub {
     opacity: 0.90;
@@ -1153,8 +1161,8 @@
     <span>Dromos VPN</span>
   </div>
 
-  <!-- Exact Windows RoleSegmentControl with sliding glowing thumb -->
-  <div id="roleSegment" class="role-segment right" role="tablist">
+  <!-- Exact Windows RoleSegmentControl with pixel-locked sliding glowing thumb (zero overshoot) -->
+  <div id="roleSegment" class="role-segment" role="tablist">
     <div id="segThumb" class="seg-thumb" aria-hidden="true"></div>
     <button id="tabSetup" class="seg-btn" type="button" role="tab">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter">
@@ -1316,6 +1324,8 @@
     <div class="neon-card hero-card">
       <div class="hero-orb-stage">
         <div id="orbRingHost" class="orb-ring-host">
+          <!-- Outer Perimeter Electric Corona Canvas (strictly around the OUTSIDE edge, never inside!) -->
+          <canvas id="lightningCanvas" class="outer-electric-canvas" aria-hidden="true"></canvas>
           <button id="btnConnect" class="btn-hero vpn-orb primary-fill" type="button">
             <!-- Full edge-to-edge cracked obsidian gem facets spanning BOTH the 244px circle AND full-width tic-tac pill (100% theme-reactive) -->
             <svg class="orb-bg-facets" viewBox="-120 -10 484 264" fill="none" aria-hidden="true">
@@ -1350,13 +1360,16 @@
               <polyline points="-116,154 -70,132 -24,160 18,154 78,196 24,254" stroke="rgba(var(--soft-rgb),0.28)" stroke-width="1.1" />
               <polyline points="268,82 316,74 308,144 362,174" stroke="rgba(var(--bright-rgb),0.32)" stroke-width="1.15" />
             </svg>
-            <!-- Procedural Theme-Reactive Electric Lightning Surge Canvas -->
-            <canvas id="lightningCanvas" class="lightning-canvas" aria-hidden="true"></canvas>
-            <!-- Single Shared Foreground: GSAP Flip physically glides #connectPower & #connectTitle between Orb & Pill! -->
+            <!-- Single Shared Foreground: pure GPU translate3d + scale morph between Orb & Pill! -->
             <span class="orb-fg">
               <span id="prismStage" class="orb-prism-stage">
                 <svg id="prismShell" class="orb-prism-shell" viewBox="0 0 100 100" fill="none" aria-hidden="true">
                   <defs>
+                    <radialGradient id="dromosPrismAura" cx="50%" cy="56%" r="50%">
+                      <stop offset="0%" stop-color="var(--accent-mid)" stop-opacity="0.42" />
+                      <stop offset="65%" stop-color="var(--accent)" stop-opacity="0.14" />
+                      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+                    </radialGradient>
                     <linearGradient id="dromosPrismLeft" x1="15%" y1="5%" x2="55%" y2="95%">
                       <stop offset="0%" stop-color="var(--accent-tube)" />
                       <stop offset="52%" stop-color="var(--accent-core)" />
@@ -1383,6 +1396,8 @@
                       <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
                     </radialGradient>
                   </defs>
+                  <!-- Soft GPU-friendly SVG aura behind prism (replaces heavy CSS filter:drop-shadow) -->
+                  <circle cx="50" cy="56" r="48" fill="url(#dromosPrismAura)" />
                   <!-- 3 smooth-shaded 3D bevel faces matching logo.png -->
                   <polygon points="50,4 4,86 23,74 50,27" fill="url(#dromosPrismLeft)" />
                   <polygon points="50,4 96,86 77,74 50,27" fill="url(#dromosPrismRight)" />
@@ -2095,57 +2110,100 @@
   if (window.gsap && window.Flip) gsap.registerPlugin(Flip);
 
   // =========================================================================
-  // PROCEDURAL THEME-REACTIVE ELECTRIC LIGHTNING SURGE ENGINE
+  // OUTER-PERIMETER ELECTRIC CORONA ENGINE (strictly around the OUTSIDE edge!)
   // =========================================================================
+  const RIM_PAD = 24;
   const bolts = [];
   let nextBoltAt = 0;
-  function spawnBolt(w, h, boost = 1) {
-    let x1, y1, x2, y2;
-    if (!isLogOpen) {
-      const a1 = Math.random() * Math.PI * 2;
-      const a2 = a1 + (0.9 + Math.random() * 1.9);
-      const r = Math.min(w, h) * 0.5;
-      x1 = w * 0.5 + Math.cos(a1) * r; y1 = h * 0.5 + Math.sin(a1) * r;
-      x2 = w * 0.5 + Math.cos(a2) * r; y2 = h * 0.5 + Math.sin(a2) * r;
-    } else {
-      x1 = Math.random() * w * 0.35; y1 = Math.random() * h;
-      x2 = w * (0.65 + Math.random() * 0.35); y2 = Math.random() * h;
+  let isMorphing = false;
+
+  // Sample exact point + outward unit normal along a stadium/circle perimeter
+  function sampleRimPoint(u, bw, bh) {
+    u = ((u % 1) + 1) % 1;
+    const r = Math.min(bw, bh) * 0.5;
+    const straight = Math.max(0, bw - 2 * r);
+    const arcLen = Math.PI * r;
+    const total = 2 * straight + 2 * arcLen;
+    let d = u * total;
+    const cxL = RIM_PAD + r;
+    const cxR = RIM_PAD + bw - r;
+    const cy  = RIM_PAD + bh * 0.5;
+    if (d < straight) {
+      return { x: cxL + d, y: RIM_PAD, nx: 0, ny: -1 };
     }
-    function sub(ax, ay, bx, by, disp, d) {
-      if (d <= 0) return [[ax, ay], [bx, by]];
-      const mx = (ax + bx) * 0.5 + (Math.random() - 0.5) * disp;
-      const my = (ay + by) * 0.5 + (Math.random() - 0.5) * disp;
-      return sub(ax, ay, mx, my, disp * 0.56, d - 1).slice(0, -1).concat(sub(mx, my, bx, by, disp * 0.56, d - 1));
+    d -= straight;
+    if (d < arcLen) {
+      const a = -Math.PI * 0.5 + (d / arcLen) * Math.PI;
+      return { x: cxR + Math.cos(a) * r, y: cy + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
     }
-    const pts = sub(x1, y1, x2, y2, Math.min(w, h) * 0.30, 4);
+    d -= arcLen;
+    if (d < straight) {
+      return { x: cxR - d, y: RIM_PAD + bh, nx: 0, ny: 1 };
+    }
+    d -= straight;
+    const a = Math.PI * 0.5 + (d / arcLen) * Math.PI;
+    return { x: cxL + Math.cos(a) * r, y: cy + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
+  }
+
+  function spawnOuterArc(bw, bh, boost = 1, startU = Math.random()) {
+    const span = (isLogOpen ? 0.14 : 0.18) + Math.random() * 0.16;
+    const steps = 18;
+    const pts = [];
     const branches = [];
-    if (pts.length > 5 && Math.random() < 0.72) {
-      const [bx, by] = pts[2 + Math.floor(Math.random() * (pts.length - 4))];
-      branches.push(sub(bx, by, bx + (Math.random() - 0.5) * 52, by + (Math.random() - 0.5) * 48, 16, 3));
+    const maxLift = (isLogOpen ? (4.2 + Math.random() * 3.8) : (6.8 + Math.random() * 5.2)) * boost;
+    let prevLift = 0;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const env = Math.sin(Math.PI * t);
+      const p = sampleRimPoint(startU + span * t, bw, bh);
+      // Smooth jagged outward corona displacement (NEVER inward!)
+      const target = env * (2.2 + Math.random() * maxLift);
+      const lift = (i === 0 || i === steps) ? 0.5 : (prevLift * 0.35 + target * 0.65);
+      prevLift = lift;
+      pts.push([p.x + p.nx * lift, p.y + p.ny * lift]);
+      if (i > 4 && i < steps - 4 && branches.length < 2 && Math.random() < 0.22) {
+        const bPts = [[p.x + p.nx * lift, p.y + p.ny * lift]];
+        let bx = bPts[0][0], by = bPts[0][1];
+        const tangX = -p.ny * (Math.random() < 0.5 ? 1 : -1);
+        const tangY =  p.nx * (Math.random() < 0.5 ? 1 : -1);
+        for (let k = 1; k <= 3; k++) {
+          bx += (p.nx * (3.2 + Math.random() * 2.5) + tangX * (Math.random() * 3.5));
+          by += (p.ny * (3.2 + Math.random() * 2.5) + tangY * (Math.random() * 3.5));
+          bPts.push([bx, by]);
+        }
+        branches.push(bPts);
+      }
     }
-    bolts.push({ pts, branches, life: 1, decay: 0.055 / boost, width: 1.45 * boost });
+    bolts.push({ pts, branches, life: 1, decay: 0.048 / boost, width: 1.05 * boost });
+    if (bolts.length > 10) bolts.shift();
   }
+
   function triggerSurgeBurst() {
-    const c = $("lightningCanvas");
-    if (!c) return;
-    for (let i = 0; i < 4; i++) spawnBolt(c.clientWidth || 244, c.clientHeight || 244, 1.35);
+    const host = $("orbRingHost");
+    if (!host) return;
+    const bw = host.clientWidth || 244, bh = host.clientHeight || 244;
+    const base = Math.random();
+    for (let i = 0; i < 4; i++) spawnOuterArc(bw, bh, 1.25, base + i * 0.25);
   }
+
   function tickLightning(now) {
     const c = $("lightningCanvas");
-    if (c && !showingSetup) {
+    const host = $("orbRingHost");
+    if (c && host && !showingSetup && !isMorphing) {
+      const bw = host.clientWidth || 244, bh = host.clientHeight || 244;
+      const cw = bw + RIM_PAD * 2, ch = bh + RIM_PAD * 2;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = c.clientWidth || 244, h = c.clientHeight || 244;
-      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
-        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) {
+        c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
       }
       const ctx = c.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      ctx.clearRect(0, 0, cw, ch);
 
       if (now >= nextBoltAt) {
-        if (tunnelBusyText) { spawnBolt(w, h, 1.25); nextBoltAt = now + 180 + Math.random() * 240; }
-        else if (tunnelConnected) { spawnBolt(w, h, 1.05); nextBoltAt = now + 720 + Math.random() * 1050; }
-        else { spawnBolt(w, h, 0.88); nextBoltAt = now + 1600 + Math.random() * 2200; }
+        if (tunnelBusyText) { spawnOuterArc(bw, bh, 1.22); nextBoltAt = now + 150 + Math.random() * 190; }
+        else if (tunnelConnected) { spawnOuterArc(bw, bh, 1.08); nextBoltAt = now + 520 + Math.random() * 750; }
+        else { spawnOuterArc(bw, bh, 0.92); nextBoltAt = now + 1100 + Math.random() * 1500; }
       }
       const glowCol = `rgb(${bgPalette.acEdge[0]},${bgPalette.acEdge[1]},${bgPalette.acEdge[2]})`;
       const midCol  = `rgb(${bgPalette.hiEdge[0]},${bgPalette.hiEdge[1]},${bgPalette.hiEdge[2]})`;
@@ -2157,13 +2215,13 @@
       };
       for (let i = bolts.length - 1; i >= 0; i--) {
         const b = bolts[i];
-        const a = Math.max(0, b.life) * (0.72 + Math.random() * 0.28);
-        drawSegs(b.pts, a * 0.36, b.width * 4.5, glowCol);
-        drawSegs(b.pts, a * 0.76, b.width * 2.0, midCol);
-        drawSegs(b.pts, a * 0.98, b.width * 0.85, "rgb(255,255,255)");
+        const a = Math.max(0, b.life) * (0.76 + Math.random() * 0.24);
+        drawSegs(b.pts, a * 0.34, b.width * 4.4, glowCol);
+        drawSegs(b.pts, a * 0.78, b.width * 1.75, midCol);
+        drawSegs(b.pts, a * 0.96, b.width * 0.72, "rgb(255,255,255)");
         for (const br of b.branches) {
-          drawSegs(br, a * 0.30, b.width * 2.8, glowCol);
-          drawSegs(br, a * 0.84, b.width * 0.72, midCol);
+          drawSegs(br, a * 0.28, b.width * 2.4, glowCol);
+          drawSegs(br, a * 0.80, b.width * 0.65, midCol);
         }
         b.life -= b.decay;
         if (b.life <= 0) bolts.splice(i, 1);
@@ -2174,26 +2232,34 @@
   }
   requestAnimationFrame(tickLightning);
 
+  function syncSegThumb(animate) {
+    const thumb = $("segThumb");
+    const targetBtn = showingSetup ? tabSetup : tabClient;
+    if (!thumb || !targetBtn) return;
+    const w = targetBtn.offsetWidth;
+    const x = targetBtn.offsetLeft - 4;
+    if (w > 0) thumb.style.width = w + "px";
+    if (window.gsap) {
+      if (animate) gsap.to(thumb, { x, duration: 0.28, ease: "power3.out", overwrite: "auto", force3D: true });
+      else gsap.set(thumb, { x, force3D: true });
+    } else {
+      thumb.style.transform = `translate3d(${x}px, 0, 0)`;
+    }
+  }
+  window.addEventListener("resize", () => syncSegThumb(false));
+
   function renderMode(animate = false) {
     viewSetup.classList.toggle("hidden", !showingSetup);
     viewApp.classList.toggle("hidden", showingSetup);
     if (animate) {
       const activeView = showingSetup ? viewSetup : viewApp;
       if (window.gsap) {
-        gsap.fromTo(activeView, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.34, ease: "expo.out", overwrite: "auto" });
-      } else {
-        activeView.classList.remove("view-enter");
-        void activeView.offsetWidth;
-        activeView.classList.add("view-enter");
+        gsap.fromTo(activeView, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.26, ease: "power3.out", overwrite: "auto", force3D: true });
       }
     }
     tabSetup.classList.toggle("active", showingSetup);
     tabClient.classList.toggle("active", !showingSetup);
-    if (window.gsap) {
-      gsap.to("#segThumb", { xPercent: showingSetup ? 0 : 100, duration: animate ? 0.36 : 0, ease: "back.out(1.25)", overwrite: "auto" });
-    } else {
-      roleSegment.classList.toggle("right", !showingSetup);
-    }
+    syncSegThumb(animate);
     if (showingSetup) drawIcon();
     else pollLiveTunnelState(false);
     renderConnectState();
@@ -2395,33 +2461,88 @@
     window.location.href = OFFICIAL_ICLOUD_SHORTCUT_URL || "shortcuts://create-shortcut";
   });
 
-  // Butter-smooth GSAP Flip Shared-Element Circle <-> Tic-Tac Pill Morph!
+  // Silky 60-120fps Pure-GPU Shared-Element Morph (ZERO fontSize reflow, ZERO layout thrash!)
+  let activeMorphTl = null;
   $("btnToggleLog").addEventListener("click", () => {
-    const flipTargets = ["#orbRingHost", "#connectPower", "#connectTitle", "#codeBlock", "#statusPill", "#actionRow"];
-    const stateSnap = window.Flip ? Flip.getState(flipTargets, { props: "fontSize,letterSpacing" }) : null;
+    const host = $("orbRingHost");
+    const pwr = $("connectPower");
+    const title = $("connectTitle");
+    const sub = $("connectSub");
+    const shell = $("prismShell");
+    const codeB = $("codeBlock");
+    const statP = $("statusPill");
+    const actR = $("actionRow");
+    const logC = $("logCard");
+
+    if (activeMorphTl) { activeMorphTl.progress(1).kill(); activeMorphTl = null; }
+    if (!window.gsap) {
+      isLogOpen = !isLogOpen;
+      document.body.classList.toggle("log-open", isLogOpen);
+      return;
+    }
+
+    const r0 = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, cx: b.left + b.width * 0.5, cy: b.top + b.height * 0.5 }; };
+    const bOrb = r0(host), bPwr = r0(pwr), bTit = r0(title), bCode = r0(codeB), bStat = r0(statP), bAct = r0(actR);
+    const bLog = isLogOpen ? r0(logC) : null;
+
+    isMorphing = true;
+    document.body.classList.add("is-morphing");
+    bolts.length = 0;
+
     isLogOpen = !isLogOpen;
     document.body.classList.toggle("log-open", isLogOpen);
 
-    if (stateSnap && window.gsap) {
-      Flip.from(stateSnap, {
-        duration: 0.50,
-        ease: "expo.out",
-        prune: true,
-        simple: true
-      });
-      if (isLogOpen) {
-        gsap.to("#prismShell", { scale: 0.35, opacity: 0, duration: 0.24, ease: "power3.in", overwrite: "auto" });
-        gsap.fromTo("#connectSub", { opacity: 0, y: 7 }, { opacity: 0.90, y: 0, duration: 0.34, delay: 0.14, ease: "expo.out", overwrite: "auto" });
-        gsap.fromTo("#logCard", { opacity: 0, y: 18, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.44, delay: 0.08, ease: "expo.out", overwrite: "auto" });
-      } else {
-        gsap.fromTo("#prismShell", { scale: 0.45, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.48, delay: 0.08, ease: "back.out(1.35)", overwrite: "auto" });
+    // Measure final resting rects in one single batch
+    const aOrb = r0(host), aPwr = r0(pwr), aTit = r0(title), aCode = r0(codeB), aStat = r0(statP), aAct = r0(actR);
+
+    const dur = 0.38;
+    const ease = "power3.inOut";
+    const tl = gsap.timeline({
+      defaults: { force3D: true },
+      onComplete: () => {
+        gsap.set([host, pwr, title, sub, shell, codeB, statP, actR, logC], { clearProps: "transform,width,height,opacity,position,left,top,zIndex" });
+        isMorphing = false;
+        document.body.classList.remove("is-morphing");
+        activeMorphTl = null;
+      }
+    });
+    activeMorphTl = tl;
+
+    // 1. Smoothly morph orb container dimensions with crisp 999px radius intact
+    tl.fromTo(host, { width: bOrb.w, height: bOrb.h }, { width: aOrb.w, height: aOrb.h, duration: dur, ease }, 0);
+
+    // 2. Pure GPU translate3d + scale glide for Power icon & CONNECT title (NO fontSize reflow!)
+    tl.fromTo(pwr,
+      { x: bPwr.cx - aPwr.cx, y: bPwr.cy - aPwr.cy, scale: bPwr.w / Math.max(1, aPwr.w) },
+      { x: 0, y: 0, scale: 1, duration: dur, ease }, 0);
+    tl.fromTo(title,
+      { x: bTit.cx - aTit.cx, y: bTit.cy - aTit.cy, scale: bTit.h / Math.max(1, aTit.h) },
+      { x: 0, y: 0, scale: 1, duration: dur, ease }, 0);
+
+    // 3. Synchronized pure GPU slide for lower cards
+    tl.fromTo(codeB, { y: bCode.t - aCode.t }, { y: 0, duration: dur, ease }, 0);
+    tl.fromTo(statP, { y: bStat.t - aStat.t }, { y: 0, duration: dur, ease }, 0);
+    tl.fromTo(actR,  { y: bAct.t  - aAct.t  }, { y: 0, duration: dur, ease }, 0);
+
+    // 4. Prism shell + subtext + bidirectional Live Tunnel Console glide
+    if (isLogOpen) {
+      tl.fromTo(shell, { scale: 1, opacity: 1 }, { scale: 0.42, opacity: 0, duration: 0.20, ease: "power2.in" }, 0);
+      tl.fromTo(sub,   { opacity: 0, y: 5 },     { opacity: 0.90, y: 0, duration: 0.24, ease: "power2.out" }, 0.14);
+      tl.fromTo(logC,  { opacity: 0, y: 18 },    { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.06);
+    } else {
+      tl.fromTo(shell, { scale: 0.52, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.32, ease: "power3.out" }, 0.08);
+      if (bLog) {
+        // Keep console smoothly sliding & fading out instead of abruptly disappearing on Frame 0!
+        const parentRect = viewApp.getBoundingClientRect();
+        gsap.set(logC, { display: "flex", position: "absolute", left: bLog.l - parentRect.left, top: bLog.t - parentRect.top, width: bLog.w, opacity: 1, y: 0 });
+        tl.to(logC, { opacity: 0, y: 20, duration: 0.20, ease: "power2.in", onComplete: () => { logC.style.display = ""; } }, 0);
       }
     }
   });
 
-  $("btnConnect").addEventListener("pointerdown", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 0.955, duration: 0.12, ease: "power2.out" }); });
-  $("btnConnect").addEventListener("pointerup", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.48, ease: "elastic.out(1, 0.5)" }); });
-  $("btnConnect").addEventListener("pointerleave", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.24, ease: "power2.out" }); });
+  $("btnConnect").addEventListener("pointerdown", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 0.965, duration: 0.10, ease: "power2.out", force3D: true }); });
+  $("btnConnect").addEventListener("pointerup", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.26, ease: "power3.out", force3D: true }); });
+  $("btnConnect").addEventListener("pointerleave", () => { if (window.gsap) gsap.to("#btnConnect", { scale: 1, duration: 0.20, ease: "power2.out", force3D: true }); });
 
   function logLine(msg, cls = "") {
     const t = new Date().toTimeString().slice(0, 8);

@@ -110,9 +110,14 @@
 
   .hero-grid { display: grid; grid-template-columns: 206px 1fr; gap: 14px; align-items: stretch; }
 
-  /* Cracked-Obsidian + 3D Logo Prism + Electric Lightning Surge Connect Button */
+  /* Cracked-Obsidian + 3D Logo Prism Connect Button with Outer-Perimeter Electric Corona */
+  .btn-hero-wrap { position: relative; display: flex; }
+  .outer-electric-canvas {
+    position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px);
+    z-index: 0; pointer-events: none;
+  }
   .btn-hero {
-    position: relative; overflow: hidden; border-radius: 12px;
+    position: relative; z-index: 1; width: 100%; overflow: hidden; border-radius: 12px;
     border: 1.55px solid rgba(var(--core-rgb), 0.88);
     background: radial-gradient(circle at 38% 50%, rgba(var(--ac-rgb), 0.38) 0%, rgba(20,11,44,0.96) 58%, #070510 100%);
     color: #FFF; cursor: pointer; font-family: inherit;
@@ -130,16 +135,9 @@
   .btn-facets {
     position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.86;
   }
-  .lightning-canvas {
-    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
-  }
-  .btn-hero-inner {
-    position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    pointer-events: none;
-  }
-  .btn-hero-inner { position: relative; z-index: 3; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 0 12px; }
+  .btn-hero-inner { position: relative; z-index: 2; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 0 12px; pointer-events: none; }
   .btn-hero-text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
-  .desktop-prism { width: 46px; height: 46px; flex-shrink: 0; filter: drop-shadow(0 0 10px rgba(var(--mid-rgb), 0.78)); }
+  .desktop-prism { width: 46px; height: 46px; flex-shrink: 0; }
   .btn-hero .btn-title { font-size: 16.5px; font-weight: 700; letter-spacing: 0.85px; text-transform: uppercase; text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.72); }
   .btn-hero .btn-sub { font-size: 8.2px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent-bright); text-transform: uppercase; text-shadow: 0 1px 6px rgba(6,6,11,0.92); }
 
@@ -246,7 +244,9 @@
 
   <div class="neon-card hero-card">
     <div class="hero-grid">
-      <button id="btnConnect" class="btn-hero" type="button">
+      <div id="heroWrap" class="btn-hero-wrap">
+        <canvas id="lightningCanvas" class="outer-electric-canvas" aria-hidden="true"></canvas>
+        <button id="btnConnect" class="btn-hero" type="button">
         <svg class="btn-facets" viewBox="0 0 220 110" preserveAspectRatio="none" fill="none" aria-hidden="true">
           <polygon points="0,0 74,0 52,44 0,58" fill="rgba(var(--facet-rgb),0.52)" stroke="rgba(var(--mid-rgb),0.26)" stroke-width="1" />
           <polygon points="74,0 162,0 138,48 52,44" fill="rgba(var(--facet-hi-rgb),0.44)" stroke="rgba(var(--soft-rgb),0.28)" stroke-width="1" />
@@ -257,7 +257,6 @@
           <polyline points="0,58 52,44 138,48 162,0" stroke="rgba(var(--bright-rgb),0.40)" stroke-width="1.2" />
           <polyline points="30,110 92,84 174,72 220,62" stroke="rgba(var(--core-rgb),0.34)" stroke-width="1.15" />
         </svg>
-        <canvas id="lightningCanvas" class="lightning-canvas"></canvas>
         <span class="btn-hero-inner">
           <svg class="desktop-prism" viewBox="0 0 100 100" fill="none" aria-hidden="true">
             <defs>
@@ -283,7 +282,8 @@
             <span id="lblSub" class="btn-sub">START HOST TUNNEL</span>
           </span>
         </span>
-      </button>
+        </button>
+      </div>
       <div class="code-col">
         <span class="lbl">Host 6-Digit Code</span>
         <div class="code-well">
@@ -360,74 +360,105 @@
   };
   capImg.src = "/logo.png";
 
-  // Procedural Lightning Electric Surge Canvas Engine
+  // Outer-Perimeter Electric Corona Engine (strictly around the OUTSIDE rim!)
+  const RIM_PAD = 20;
   const bolts = [];
   let nextBoltAt = 0;
-  function spawnBolt(w, h, boost = 1) {
-    const edge = Math.floor(Math.random() * 4);
-    let x1, y1, x2, y2;
-    if (edge === 0) { x1 = Math.random() * w * 0.4; y1 = 0; x2 = w * (0.55 + Math.random() * 0.45); y2 = h; }
-    else if (edge === 1) { x1 = 0; y1 = Math.random() * h; x2 = w; y2 = Math.random() * h; }
-    else if (edge === 2) { x1 = w; y1 = Math.random() * h * 0.4; x2 = Math.random() * w * 0.45; y2 = h; }
-    else { x1 = Math.random() * w; y1 = 0; x2 = Math.random() * w; y2 = h; }
 
-    function subdivide(ax, ay, bx, by, disp, depth) {
-      if (depth <= 0) return [[ax, ay], [bx, by]];
-      const mx = (ax + bx) * 0.5 + (Math.random() - 0.5) * disp;
-      const my = (ay + by) * 0.5 + (Math.random() - 0.5) * disp;
-      const left = subdivide(ax, ay, mx, my, disp * 0.56, depth - 1);
-      const right = subdivide(mx, my, bx, by, disp * 0.56, depth - 1);
-      return left.slice(0, -1).concat(right);
+  function sampleRimPoint(u, bw, bh, cornerR) {
+    u = ((u % 1) + 1) % 1;
+    const r = Math.min(cornerR, bw * 0.5, bh * 0.5);
+    const sw = Math.max(0, bw - 2 * r), sh = Math.max(0, bh - 2 * r), q = Math.PI * 0.5 * r;
+    const total = 2 * sw + 2 * sh + 4 * q;
+    let d = u * total;
+    const xL = RIM_PAD + r, xR = RIM_PAD + bw - r, yT = RIM_PAD + r, yB = RIM_PAD + bh - r;
+    if (d < sw) return { x: xL + d, y: RIM_PAD, nx: 0, ny: -1 };
+    d -= sw;
+    if (d < q) { const a = -Math.PI * 0.5 + (d / q) * (Math.PI * 0.5); return { x: xR + Math.cos(a) * r, y: yT + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) }; }
+    d -= q;
+    if (d < sh) return { x: RIM_PAD + bw, y: yT + d, nx: 1, ny: 0 };
+    d -= sh;
+    if (d < q) { const a = (d / q) * (Math.PI * 0.5); return { x: xR + Math.cos(a) * r, y: yB + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) }; }
+    d -= q;
+    if (d < sw) return { x: xR - d, y: RIM_PAD + bh, nx: 0, ny: 1 };
+    d -= sw;
+    if (d < q) { const a = Math.PI * 0.5 + (d / q) * (Math.PI * 0.5); return { x: xL + Math.cos(a) * r, y: yB + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) }; }
+    d -= q;
+    if (d < sh) return { x: RIM_PAD, y: yB - d, nx: -1, ny: 0 };
+    d -= sh;
+    const a = Math.PI + (d / q) * (Math.PI * 0.5);
+    return { x: xL + Math.cos(a) * r, y: yT + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
+  }
+
+  function spawnOuterArc(bw, bh, boost = 1, startU = Math.random()) {
+    const span = 0.14 + Math.random() * 0.16;
+    const steps = 18, pts = [], branches = [];
+    const maxLift = (4.2 + Math.random() * 3.8) * boost;
+    let prevLift = 0;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, env = Math.sin(Math.PI * t);
+      const p = sampleRimPoint(startU + span * t, bw, bh, 12);
+      const target = env * (2.0 + Math.random() * maxLift);
+      const lift = (i === 0 || i === steps) ? 0.5 : (prevLift * 0.35 + target * 0.65);
+      prevLift = lift;
+      pts.push([p.x + p.nx * lift, p.y + p.ny * lift]);
+      if (i > 4 && i < steps - 4 && branches.length < 2 && Math.random() < 0.22) {
+        const bPts = [[p.x + p.nx * lift, p.y + p.ny * lift]];
+        let bx = bPts[0][0], by = bPts[0][1];
+        const tx = -p.ny * (Math.random() < 0.5 ? 1 : -1), ty = p.nx * (Math.random() < 0.5 ? 1 : -1);
+        for (let k = 1; k <= 3; k++) {
+          bx += p.nx * (3.0 + Math.random() * 2.2) + tx * (Math.random() * 3.0);
+          by += p.ny * (3.0 + Math.random() * 2.2) + ty * (Math.random() * 3.0);
+          bPts.push([bx, by]);
+        }
+        branches.push(bPts);
+      }
     }
-    const pts = subdivide(x1, y1, x2, y2, Math.min(w, h) * 0.36, 4);
-    const branches = [];
-    if (pts.length > 5 && Math.random() < 0.7) {
-      const idx = 2 + Math.floor(Math.random() * (pts.length - 4));
-      const [bx, by] = pts[idx];
-      branches.push(subdivide(bx, by, bx + (Math.random() - 0.5) * 48, by + (Math.random() - 0.5) * 36, 14, 3));
-    }
-    bolts.push({ pts, branches, life: 1, decay: 0.055 / boost, width: 1.4 * boost });
+    bolts.push({ pts, branches, life: 1, decay: 0.048 / boost, width: 1.0 * boost });
+    if (bolts.length > 10) bolts.shift();
   }
   function triggerSurgeBurst() {
-    const c = $("lightningCanvas");
-    if (!c) return;
-    for (let i = 0; i < 4; i++) spawnBolt(c.clientWidth || 200, c.clientHeight || 100, 1.35);
+    const wrap = $("heroWrap");
+    if (!wrap) return;
+    const bw = wrap.clientWidth || 206, bh = wrap.clientHeight || 104;
+    const base = Math.random();
+    for (let i = 0; i < 4; i++) spawnOuterArc(bw, bh, 1.25, base + i * 0.25);
   }
   function tickLightning(now) {
     const c = $("lightningCanvas");
-    if (c) {
+    const wrap = $("heroWrap");
+    if (c && wrap) {
+      const bw = wrap.clientWidth || 206, bh = wrap.clientHeight || 104;
+      const cw = bw + RIM_PAD * 2, ch = bh + RIM_PAD * 2;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = c.clientWidth || 206, h = c.clientHeight || 104;
-      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
-        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) {
+        c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
       }
       const ctx = c.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      ctx.clearRect(0, 0, cw, ch);
 
       if (now >= nextBoltAt) {
-        if (isConnecting) { spawnBolt(w, h, 1.25); nextBoltAt = now + 180 + Math.random() * 260; }
-        else if (isConnected) { spawnBolt(w, h, 1.05); nextBoltAt = now + 700 + Math.random() * 1100; }
-        else { spawnBolt(w, h, 0.85); nextBoltAt = now + 1800 + Math.random() * 2200; }
+        if (isConnecting) { spawnOuterArc(bw, bh, 1.22); nextBoltAt = now + 150 + Math.random() * 190; }
+        else if (isConnected) { spawnOuterArc(bw, bh, 1.08); nextBoltAt = now + 520 + Math.random() * 750; }
+        else { spawnOuterArc(bw, bh, 0.92); nextBoltAt = now + 1100 + Math.random() * 1500; }
       }
 
       const drawSegs = (pts, alpha, lw, color) => {
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
+        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
         ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = lw;
         ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
       };
       for (let i = bolts.length - 1; i >= 0; i--) {
         const b = bolts[i];
-        const flicker = 0.72 + Math.random() * 0.28;
-        const a = Math.max(0, b.life) * flicker;
-        drawSegs(b.pts, a * 0.36, b.width * 4.5, "rgb(139,92,246)");
-        drawSegs(b.pts, a * 0.75, b.width * 2.0, "rgb(216,180,254)");
-        drawSegs(b.pts, a * 0.98, b.width * 0.85, "rgb(255,255,255)");
+        const a = Math.max(0, b.life) * (0.76 + Math.random() * 0.24);
+        drawSegs(b.pts, a * 0.34, b.width * 4.4, "rgb(139,92,246)");
+        drawSegs(b.pts, a * 0.78, b.width * 1.75, "rgb(216,180,254)");
+        drawSegs(b.pts, a * 0.96, b.width * 0.72, "rgb(255,255,255)");
         for (const br of b.branches) {
-          drawSegs(br, a * 0.30, b.width * 2.8, "rgb(139,92,246)");
-          drawSegs(br, a * 0.82, b.width * 0.7, "rgb(237,233,254)");
+          drawSegs(br, a * 0.28, b.width * 2.4, "rgb(139,92,246)");
+          drawSegs(br, a * 0.80, b.width * 0.65, "rgb(237,233,254)");
         }
         b.life -= b.decay;
         if (b.life <= 0) bolts.splice(i, 1);
@@ -493,13 +524,27 @@
     return `${h}:${m}:${s}`;
   }
 
+  function syncSegThumb(animate) {
+    const thumb = $("segThumb");
+    const targetBtn = (role === "server") ? $("tabHost") : $("tabClient");
+    if (!thumb || !targetBtn) return;
+    const w = targetBtn.offsetWidth;
+    const x = targetBtn.offsetLeft - 4;
+    if (w > 0) thumb.style.width = w + "px";
+    if (window.gsap) {
+      if (animate) gsap.to(thumb, { x, duration: 0.28, ease: "power3.out", overwrite: "auto", force3D: true });
+      else gsap.set(thumb, { x, force3D: true });
+    } else {
+      thumb.style.transform = `translate3d(${x}px, 0, 0)`;
+    }
+  }
+  window.addEventListener("resize", () => syncSegThumb(false));
+
   function renderUI(animateThumb = false) {
     const isHost = role === "server";
     $("tabHost").classList.toggle("active", isHost);
     $("tabClient").classList.toggle("active", !isHost);
-    if (window.gsap) {
-      gsap.to("#segThumb", { xPercent: isHost ? 0 : 100, duration: animateThumb ? 0.36 : 0, ease: "back.out(1.25)", overwrite: "auto" });
-    }
+    syncSegThumb(animateThumb);
     $("codeInput").readOnly = isHost;
     $("codeInput").value = isHost ? hostCode : clientCode;
     $("lblCodeAction").textContent = isHost ? "Copy" : "Paste";

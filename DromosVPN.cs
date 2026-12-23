@@ -4506,48 +4506,78 @@ namespace DromosUI
         public float ShimmerPhase { get { return shimmerPhase; } set { shimmerPhase = value; Invalidate(); } }
         public float GlowPulse { get { return glowPulse; } set { glowPulse = value; Invalidate(); } }
 
-        private List<PointF> SubdivideBolt(float ax, float ay, float bx, float by, float disp, int depth)
+        private void SampleRimPoint(float u, RectangleF r, float cr, out float px, out float py, out float nx, out float ny)
         {
-            List<PointF> list = new List<PointF>();
-            if (depth <= 0)
-            {
-                list.Add(new PointF(ax, ay));
-                list.Add(new PointF(bx, by));
-                return list;
-            }
-            float mx = (ax + bx) * 0.5f + ((float)boltRng.NextDouble() - 0.5f) * disp;
-            float my = (ay + by) * 0.5f + ((float)boltRng.NextDouble() - 0.5f) * disp;
-            List<PointF> left = SubdivideBolt(ax, ay, mx, my, disp * 0.56f, depth - 1);
-            List<PointF> right = SubdivideBolt(mx, my, bx, by, disp * 0.56f, depth - 1);
-            for (int i = 0; i < left.Count - 1; i++) list.Add(left[i]);
-            for (int i = 0; i < right.Count; i++) list.Add(right[i]);
-            return list;
+            u = u - (float)Math.Floor(u);
+            float rad = Math.Min(cr, Math.Min(r.Width * 0.5f, r.Height * 0.5f));
+            float sw = Math.Max(0f, r.Width - 2f * rad);
+            float sh = Math.Max(0f, r.Height - 2f * rad);
+            float q = (float)(Math.PI * 0.5 * rad);
+            float total = 2f * sw + 2f * sh + 4f * q;
+            float d = u * total;
+            float xL = r.X + rad, xR = r.Right - rad, yT = r.Y + rad, yB = r.Bottom - rad;
+            if (d < sw) { px = xL + d; py = r.Y; nx = 0f; ny = -1f; return; }
+            d -= sw;
+            if (d < q) { float a = (float)(-Math.PI * 0.5 + (d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xR + nx * rad; py = yT + ny * rad; return; }
+            d -= q;
+            if (d < sh) { px = r.Right; py = yT + d; nx = 1f; ny = 0f; return; }
+            d -= sh;
+            if (d < q) { float a = (float)((d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xR + nx * rad; py = yB + ny * rad; return; }
+            d -= q;
+            if (d < sw) { px = xR - d; py = r.Bottom; nx = 0f; ny = 1f; return; }
+            d -= sw;
+            if (d < q) { float a = (float)(Math.PI * 0.5 + (d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xL + nx * rad; py = yB + ny * rad; return; }
+            d -= q;
+            if (d < sh) { px = r.X; py = yB - d; nx = -1f; ny = 0f; return; }
+            d -= sh;
+            { float a = (float)(Math.PI + (d / q) * (Math.PI * 0.5)); nx = (float)Math.Cos(a); ny = (float)Math.Sin(a); px = xL + nx * rad; py = yT + ny * rad; }
         }
 
         private void SpawnBolt(float boost)
         {
             float s = Theme.Scale;
-            float pad = 6f * s;
-            float rw = Math.Max(40f, Width - pad * 2f);
-            float rh = Math.Max(30f, Height - pad * 2f);
-            float x1 = pad + (float)boltRng.NextDouble() * rw * 0.36f;
-            float y1 = pad + (float)boltRng.NextDouble() * rh;
-            float x2 = pad + rw * (0.64f + (float)boltRng.NextDouble() * 0.36f);
-            float y2 = pad + (float)boltRng.NextDouble() * rh;
-            List<PointF> mainPts = SubdivideBolt(x1, y1, x2, y2, Math.Min(rw, rh) * 0.36f, 4);
+            float pad = 10f * s;
+            RectangleF r = new RectangleF(pad, pad, Math.Max(40f, Width - pad * 2f), Math.Max(30f, Height - pad * 2f));
+            float cr = cornerRadius * s;
+            float startU = (float)boltRng.NextDouble();
+            float span = 0.14f + (float)boltRng.NextDouble() * 0.16f;
+            int steps = 18;
+            List<PointF> mainPts = new List<PointF>();
             LightningBolt b = new LightningBolt();
-            b.Pts = mainPts.ToArray();
             b.Branches = new List<PointF[]>();
-            if (mainPts.Count > 5 && boltRng.NextDouble() < 0.72)
+            float maxLift = (5.5f + (float)boltRng.NextDouble() * 3.8f) * boost * s;
+            float prevLift = 0f;
+            for (int i = 0; i <= steps; i++)
             {
-                PointF origin = mainPts[2 + boltRng.Next(mainPts.Count - 4)];
-                float bx2 = origin.X + ((float)boltRng.NextDouble() - 0.5f) * 44f * s;
-                float by2 = origin.Y + ((float)boltRng.NextDouble() - 0.5f) * 34f * s;
-                b.Branches.Add(SubdivideBolt(origin.X, origin.Y, bx2, by2, 12f * s, 3).ToArray());
+                float t = i / (float)steps;
+                float env = (float)Math.Sin(Math.PI * t);
+                float px, py, nx, ny;
+                SampleRimPoint(startU + span * t, r, cr, out px, out py, out nx, out ny);
+                float target = env * (1.2f * s + (float)boltRng.NextDouble() * maxLift);
+                float lift = (i == 0 || i == steps) ? 0.5f : (prevLift * 0.35f + target * 0.65f);
+                prevLift = lift;
+                float ex = px + nx * lift, ey = py + ny * lift;
+                mainPts.Add(new PointF(ex, ey));
+                if (i > 4 && i < steps - 4 && b.Branches.Count < 2 && boltRng.NextDouble() < 0.22)
+                {
+                    List<PointF> br = new List<PointF>();
+                    br.Add(new PointF(ex, ey));
+                    float bx = ex, by = ey;
+                    float dir = boltRng.NextDouble() < 0.5 ? 1f : -1f;
+                    float tx = -ny * dir, ty = nx * dir;
+                    for (int k = 1; k <= 3; k++)
+                    {
+                        bx += (nx * (2.0f + (float)boltRng.NextDouble() * 1.6f) + tx * ((float)boltRng.NextDouble() * 2.2f)) * s;
+                        by += (ny * (2.0f + (float)boltRng.NextDouble() * 1.6f) + ty * ((float)boltRng.NextDouble() * 2.2f)) * s;
+                        br.Add(new PointF(bx, by));
+                    }
+                    b.Branches.Add(br.ToArray());
+                }
             }
+            b.Pts = mainPts.ToArray();
             b.Life = 1f;
-            b.Decay = 3.2f / Math.Max(0.5f, boost);
-            b.Width = 1.35f * boost * s;
+            b.Decay = 2.9f / Math.Max(0.5f, boost);
+            b.Width = 0.95f * boost * s;
             bolts.Add(b);
             if (bolts.Count > 10) bolts.RemoveAt(0);
         }
@@ -4778,7 +4808,7 @@ namespace DromosUI
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             float s = Theme.Scale;
-            float pad = 6f * s;
+            float pad = (heroPrism ? 10f : 6f) * s;
             RectangleF r = new RectangleF(pad, pad, Width - pad * 2f, Height - pad * 2f);
             float radius = cornerRadius * s;
 
@@ -4841,6 +4871,12 @@ namespace DromosUI
                 }
             }
 
+            if (heroPrism)
+            {
+                // Paint outer-perimeter electric corona strictly OUTSIDE the button body (behind fill!)
+                PaintHeroLightning(g);
+            }
+
             using (GraphicsPath path = Theme.RoundRect(r, radius))
             {
                 using (LinearGradientBrush fill = new LinearGradientBrush(r, top, bottom, 90f)) g.FillPath(fill, path);
@@ -4850,7 +4886,6 @@ namespace DromosUI
                     GraphicsState gsHero = g.Save();
                     g.SetClip(path, CombineMode.Intersect);
                     PaintHeroObsidianFacets(g, r);
-                    PaintHeroLightning(g);
                     g.Restore(gsHero);
                 }
 
@@ -4979,7 +5014,7 @@ namespace DromosUI
         private float animFrom = 0f;
         private float animTo = 0f;
         private long animStartTicks = 0;
-        private const double AnimDurationSec = 0.34;
+        private const double AnimDurationSec = 0.28;
         private bool pendingCallback = false;
         private int hoverIndex = -1;
         private float glowPulse = 0.4f;
@@ -5046,10 +5081,9 @@ namespace DromosUI
                 }
                 else
                 {
-                    float p = t - 1f;
-                    float c1 = 1.15f;
-                    float ease = 1f + (c1 + 1f) * p * p * p + c1 * p * p;
-                    slidePos = Math.Max(-0.03f, Math.Min(1.03f, animFrom + (animTo - animFrom) * ease));
+                    float inv = 1f - t;
+                    float ease = 1f - inv * inv * inv * inv;
+                    slidePos = Math.Max(0f, Math.Min(1f, animFrom + (animTo - animFrom) * ease));
                     Invalidate();
                     Update();
                 }
