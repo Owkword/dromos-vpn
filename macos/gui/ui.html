@@ -137,10 +137,11 @@
     position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     pointer-events: none;
   }
-  .btn-hero-top { display: flex; align-items: center; gap: 9px; }
-  .desktop-prism { width: 44px; height: 44px; flex-shrink: 0; filter: drop-shadow(0 0 10px rgba(var(--mid-rgb), 0.78)); }
-  .btn-hero .btn-title { font-size: 16.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.72); }
-  .btn-hero .btn-sub { font-size: 8.5px; font-weight: 700; letter-spacing: 0.85px; color: var(--accent-bright); text-transform: uppercase; }
+  .btn-hero-inner { position: relative; z-index: 3; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 0 12px; }
+  .btn-hero-text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+  .desktop-prism { width: 46px; height: 46px; flex-shrink: 0; filter: drop-shadow(0 0 10px rgba(var(--mid-rgb), 0.78)); }
+  .btn-hero .btn-title { font-size: 16.5px; font-weight: 700; letter-spacing: 0.85px; text-transform: uppercase; text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.72); }
+  .btn-hero .btn-sub { font-size: 8.2px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent-bright); text-transform: uppercase; text-shadow: 0 1px 6px rgba(6,6,11,0.92); }
 
   .code-col { display: flex; flex-direction: column; justify-content: center; }
   .lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.75px; color: var(--accent-bright); text-transform: uppercase; margin-bottom: 6px; }
@@ -258,29 +259,29 @@
         </svg>
         <canvas id="lightningCanvas" class="lightning-canvas"></canvas>
         <span class="btn-hero-inner">
-          <span class="btn-hero-top">
-            <svg class="desktop-prism" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="mPL" x1="15%" y1="5%" x2="55%" y2="95%"><stop offset="0%" stop-color="#EDE9FE" /><stop offset="52%" stop-color="#C4B5FD" /><stop offset="100%" stop-color="#D8B4FE" /></linearGradient>
-                <linearGradient id="mPR" x1="45%" y1="5%" x2="92%" y2="90%"><stop offset="0%" stop-color="#A78BFA" /><stop offset="55%" stop-color="#8B5CF6" /><stop offset="100%" stop-color="#7C3AED" /></linearGradient>
-                <linearGradient id="mPB" x1="8%" y1="80%" x2="92%" y2="80%"><stop offset="0%" stop-color="#C4B5FD" /><stop offset="48%" stop-color="#D8B4FE" /><stop offset="100%" stop-color="#8B5CF6" /></linearGradient>
-                <linearGradient id="mPF" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(28,22,52,0.58)" /><stop offset="100%" stop-color="rgba(16,12,32,0.68)" /></linearGradient>
-                <radialGradient id="mPH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.72" /><stop offset="52%" stop-color="#7C3AED" stop-opacity="0.32" /><stop offset="100%" stop-color="#7C3AED" stop-opacity="0" /></radialGradient>
-                <linearGradient id="mPS" gradientUnits="userSpaceOnUse" x1="50" y1="43" x2="50" y2="69"><stop offset="0%" stop-color="#EDE9FE" /><stop offset="55%" stop-color="#C4B5FD" /><stop offset="100%" stop-color="#A78BFA" /></linearGradient>
-              </defs>
-              <polygon points="50,4 4,86 23,74 50,27" fill="url(#mPL)" />
-              <polygon points="50,4 96,86 77,74 50,27" fill="url(#mPR)" />
-              <polygon points="4,86 96,86 77,74 23,74" fill="url(#mPB)" />
-              <polygon points="50,27 77,74 23,74" fill="url(#mPF)" />
-              <circle cx="50" cy="56.5" r="19" fill="url(#mPH)" />
-              <g transform="translate(50 56) scale(0.95) translate(-50 -56)">
-                <g stroke="#8B5CF6" stroke-opacity="0.55" stroke-width="5.6" stroke-linecap="round"><path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" /><line x1="50" y1="43.5" x2="50" y2="55.2" /></g>
-                <g stroke="url(#mPS)" stroke-width="2.9" stroke-linecap="round"><path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" /><line x1="50" y1="43.5" x2="50" y2="55.2" /></g>
-              </g>
-            </svg>
+          <svg class="desktop-prism" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="mPL" x1="15%" y1="5%" x2="55%" y2="95%"><stop offset="0%" stop-color="#EDE9FE" /><stop offset="52%" stop-color="#C4B5FD" /><stop offset="100%" stop-color="#D8B4FE" /></linearGradient>
+              <linearGradient id="mPR" x1="45%" y1="5%" x2="92%" y2="90%"><stop offset="0%" stop-color="#A78BFA" /><stop offset="55%" stop-color="#8B5CF6" /><stop offset="100%" stop-color="#7C3AED" /></linearGradient>
+              <linearGradient id="mPB" x1="8%" y1="80%" x2="92%" y2="80%"><stop offset="0%" stop-color="#C4B5FD" /><stop offset="48%" stop-color="#D8B4FE" /><stop offset="100%" stop-color="#8B5CF6" /></linearGradient>
+              <linearGradient id="mPF" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(28,22,52,0.58)" /><stop offset="100%" stop-color="rgba(16,12,32,0.68)" /></linearGradient>
+              <radialGradient id="mPH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.72" /><stop offset="52%" stop-color="#7C3AED" stop-opacity="0.32" /><stop offset="100%" stop-color="#7C3AED" stop-opacity="0" /></radialGradient>
+              <linearGradient id="mPS" gradientUnits="userSpaceOnUse" x1="50" y1="43" x2="50" y2="69"><stop offset="0%" stop-color="#EDE9FE" /><stop offset="55%" stop-color="#C4B5FD" /><stop offset="100%" stop-color="#A78BFA" /></linearGradient>
+            </defs>
+            <polygon points="50,4 4,86 23,74 50,27" fill="url(#mPL)" />
+            <polygon points="50,4 96,86 77,74 50,27" fill="url(#mPR)" />
+            <polygon points="4,86 96,86 77,74 23,74" fill="url(#mPB)" />
+            <polygon points="50,27 77,74 23,74" fill="url(#mPF)" stroke="rgba(237,233,254,0.22)" stroke-width="0.6" />
+            <circle cx="50" cy="56.5" r="19" fill="url(#mPH)" />
+            <g transform="translate(50 56) scale(0.95) translate(-50 -56)">
+              <g stroke="#8B5CF6" stroke-opacity="0.55" stroke-width="5.6" stroke-linecap="round"><path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" /><line x1="50" y1="43.5" x2="50" y2="55.2" /></g>
+              <g stroke="url(#mPS)" stroke-width="2.9" stroke-linecap="round"><path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" /><line x1="50" y1="43.5" x2="50" y2="55.2" /></g>
+            </g>
+          </svg>
+          <span class="btn-hero-text">
             <span id="lblConnect" class="btn-title">Connect</span>
+            <span id="lblSub" class="btn-sub">START HOST TUNNEL</span>
           </span>
-          <span id="lblSub" class="btn-sub">START HOST TUNNEL</span>
         </span>
       </button>
       <div class="code-col">
