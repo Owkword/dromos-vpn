@@ -356,20 +356,25 @@ func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, activeCode, ios
 		if lanIP == "127.0.0.1" {
 			lanIP = ""
 		}
+		ikeConn, ikeSince := isIKEClientConnected()
 		resp := struct {
-			Code           string `json:"code"`
-			LANIP          string `json:"lanIP"`
-			PublicIP       string `json:"publicIP"`
-			Relay          string `json:"relay"`
-			IKEDirectReady bool   `json:"ikeDirectReady"`
-			IKERelayReady  bool   `json:"ikeRelayReady"`
+			Code              string `json:"code"`
+			LANIP             string `json:"lanIP"`
+			PublicIP          string `json:"publicIP"`
+			Relay             string `json:"relay"`
+			IKEDirectReady    bool   `json:"ikeDirectReady"`
+			IKERelayReady     bool   `json:"ikeRelayReady"`
+			IKEConnected      bool   `json:"ikeConnected"`
+			IKEConnectedSince int64  `json:"ikeConnectedSince"`
 		}{
-			Code:           activeCode,
-			LANIP:          lanIP,
-			PublicIP:       getUPnPPublicIP(),
-			Relay:          iosRelay,
-			IKEDirectReady: isIKEDirectReady(),
-			IKERelayReady:  ikeRelayReady.Load(),
+			Code:              activeCode,
+			LANIP:             lanIP,
+			PublicIP:          getUPnPPublicIP(),
+			Relay:             iosRelay,
+			IKEDirectReady:    isIKEDirectReady(),
+			IKERelayReady:     ikeRelayReady.Load(),
+			IKEConnected:      ikeConn,
+			IKEConnectedSince: ikeSince,
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(resp)

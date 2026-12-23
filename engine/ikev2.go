@@ -77,10 +77,19 @@ var (
 	ikeDirect500Ready  atomic.Bool
 	ikeDirect4500Ready atomic.Bool
 	ikeRelayReady      atomic.Bool
+	ikeClientConnected atomic.Bool
+	ikeConnectedUnix   atomic.Int64
 )
 
 func isIKEDirectReady() bool {
 	return ikeDirect500Ready.Load() && ikeDirect4500Ready.Load()
+}
+
+func isIKEClientConnected() (bool, int64) {
+	if !ikeClientConnected.Load() {
+		return false, 0
+	}
+	return true, ikeConnectedUnix.Load()
 }
 
 func diagnoseBusyUDPPort(port int) string {
@@ -210,6 +219,8 @@ func startIKEv2Server(ctx context.Context, code, fingerprint, relayHostPort stri
 	ikeDirect500Ready.Store(false)
 	ikeDirect4500Ready.Store(false)
 	ikeRelayReady.Store(false)
+	ikeClientConnected.Store(false)
+	ikeConnectedUnix.Store(0)
 
 	r := &ikeResponder{
 		ctx:      ctx,
@@ -732,6 +743,8 @@ func (r *ikeResponder) handleIKEAuth(viaRelay bool, clientID uint32, port uint16
 	r.byESPSPI[ourESPSPI] = sess
 	r.active = sess
 	r.mu.Unlock()
+	ikeClientConnected.Store(true)
+	ikeConnectedUnix.Store(time.Now().Unix())
 
 	if viaRelay {
 		r.registerESPSPIWithRelay(clientID, ourESPSPI)
@@ -809,6 +822,8 @@ func (r *ikeResponder) handleIKEInformational(viaRelay bool, clientID uint32, po
 		}
 		if r.active == sess {
 			r.active = nil
+			ikeClientConnected.Store(false)
+			ikeConnectedUnix.Store(0)
 		}
 		r.mu.Unlock()
 	}

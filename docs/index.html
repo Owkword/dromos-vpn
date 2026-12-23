@@ -44,7 +44,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
   html, body {
-    margin: 0; padding: 0; min-height: 100%;
+    margin: 0; padding: 0; width: 100%; min-height: 100%; height: 100%;
     background-color: var(--bg-deep);
     color: var(--text-primary);
     /* Matches Windows Theme.FontUi / FontSemibold (Segoe UI Semibold -> SF Pro on iOS) */
@@ -53,12 +53,14 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Procedural Obsidian Faceted Triangle Mesh Canvas (1:1 port of GetObsidianTriangleBackground) */
+  /* Procedural Obsidian Faceted Triangle Mesh Canvas (extends full-bleed under iOS Home Indicator) */
   #bgCanvas {
     position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: calc(100vh + 120px);
+    height: calc(100lvh + 120px);
     z-index: 0;
     pointer-events: none;
   }
@@ -67,9 +69,10 @@
     position: relative;
     z-index: 1;
     max-width: 480px;
-    min-height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
     margin: 0 auto;
-    padding: calc(env(safe-area-inset-top, 18px) + 28px) 14px calc(env(safe-area-inset-bottom, 16px) + 18px);
+    padding: calc(env(safe-area-inset-top, 18px) + 28px) 14px calc(env(safe-area-inset-bottom, 20px) + 18px);
     display: flex;
     flex-direction: column;
     gap: 13px;
@@ -698,16 +701,16 @@
   <!-- =================================================================== -->
   <section id="view-app" class="hidden">
     <div class="neon-card">
-      <button id="btnConnect" class="btn-hero" type="button">
+      <button id="btnConnect" class="btn-hero primary-fill" type="button">
         <span class="btn-title">
           <!-- Crisp Power Icon SVG -->
           <svg viewBox="0 0 20 20" fill="none" stroke="#EDE9FE" stroke-width="1.85" stroke-linecap="round">
             <path d="M14.6 5.4a6.8 6.8 0 1 1-9.2 0" />
             <line x1="10" y1="2.2" x2="10" y2="9.4" />
           </svg>
-          Connect / Disconnect
+          <span id="btnConnectLabel">Connect</span>
         </span>
-        <span class="btn-sub">TOGGLE REMOTE TUNNEL</span>
+        <span id="btnConnectSub" class="btn-sub">START REMOTE TUNNEL</span>
       </button>
 
       <div style="margin-top: 14px;">
@@ -736,6 +739,7 @@
       <div class="telemetry-group">
         <span class="telemetry-pill">IKEv2</span>
         <span id="vipChip" class="telemetry-pill">10.7.0.3</span>
+        <span id="timerChip" class="telemetry-pill hi hidden">00:00:00</span>
         <span id="ipChip" class="telemetry-pill hi hidden"></span>
       </div>
     </div>
@@ -766,7 +770,14 @@
       <div class="console-head">
         <span class="lbl" style="margin: 0; font-size: 10px; color: var(--text-secondary);">Live Tunnel Console</span>
         <div class="row" style="gap: 6px;">
-          <button id="btnCopyLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">Copy</button>
+          <button id="btnCopyLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">
+            <!-- Standard Clean Copy Icon SVG -->
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="7.5" y="7.5" width="9" height="9" rx="1.6" />
+              <path d="M12.5 7.5V5.1A1.6 1.6 0 0 0 10.9 3.5H5.1A1.6 1.6 0 0 0 3.5 5.1v5.8a1.6 1.6 0 0 0 1.6 1.6h2.4" />
+            </svg>
+            Copy
+          </button>
           <button id="btnClearLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">Clear</button>
         </div>
       </div>
@@ -784,10 +795,12 @@
     const canvas = document.getElementById("bgCanvas");
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(window.innerWidth, 320);
-    const h = Math.max(window.innerHeight, 640);
+    const w = Math.max(window.innerWidth, document.documentElement.clientWidth || 0, 320);
+    const h = Math.max(window.innerHeight, document.documentElement.clientHeight || 0, window.screen ? window.screen.height : 0, 640) + 120;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -960,6 +973,10 @@
   let resolvedHomeBaseUrl = (location.pathname.startsWith("/ios")) ? location.origin : "";
   let resolvedHomeInfo = null;
   let lookupSeq = 0;
+  let tunnelConnected = false;
+  let tunnelConnectedSince = 0; // unix seconds
+  let tunnelBusyText = "";
+  let pollInFlight = false;
 
   const officialLogo = new Image();
   officialLogo.crossOrigin = "anonymous";
@@ -1026,13 +1043,136 @@
     updateClientReadyLabel();
   }
 
-  function updateClientReadyLabel() {
-    if (state.code && state.code.length === 6) {
-      statusText.textContent = `Client Ready • [${state.code}]`;
+  function fmtUptime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  function renderConnectState() {
+    const btn = $("btnConnect");
+    const lbl = $("btnConnectLabel");
+    const sub = $("btnConnectSub");
+    const timerChip = $("timerChip");
+    const vipChip = $("vipChip");
+
+    if (tunnelConnected) {
+      btn.classList.remove("primary-fill");
+      lbl.textContent = "Disconnect";
+      sub.textContent = "TUNNEL ACTIVE • TAP TO STOP";
+      if (!tunnelBusyText) {
+        statusText.textContent = (state.code && state.code.length === 6) ? `Connected • [${state.code}]` : "Connected";
+        statusText.style.color = "var(--log-ok)";
+        statusDot.className = "dot";
+      }
+      if (tunnelConnectedSince > 0) {
+        const elapsed = Math.max(0, Math.floor(Date.now() / 1000) - tunnelConnectedSince);
+        timerChip.textContent = fmtUptime(elapsed);
+        timerChip.classList.remove("hidden");
+        vipChip.classList.add("hidden");
+      }
     } else {
-      statusText.textContent = "Client Ready • Tap Connect";
+      btn.classList.add("primary-fill");
+      lbl.textContent = "Connect";
+      sub.textContent = "START REMOTE TUNNEL";
+      timerChip.classList.add("hidden");
+      if (ipChip.classList.contains("hidden")) vipChip.classList.remove("hidden");
+      if (!tunnelBusyText) {
+        statusText.textContent = (state.code && state.code.length === 6) ? `Client Ready • [${state.code}]` : "Client Ready • Tap Connect";
+        statusText.style.color = "var(--text-primary)";
+        statusDot.className = "dot";
+      }
     }
   }
+
+  function updateClientReadyLabel() {
+    renderConnectState();
+  }
+
+  async function pollLiveTunnelState(forceResolve = false) {
+    if (pollInFlight) return;
+    const code = (state.code || "").trim();
+    if (code.length !== 6) return;
+    pollInFlight = true;
+    try {
+      if (!resolvedHomeBaseUrl || forceResolve) {
+        const res = await resolveCodeToFingerprint(code, true);
+        if (res && res.endpoint) {
+          const hostOnly = res.endpoint.replace(/^https?:\/\//i, "").replace(/^wss?:\/\//i, "").split("/")[0].split(":")[0];
+          resolvedHomeBaseUrl = `https://${hostOnly}`;
+        }
+      }
+      if (!resolvedHomeBaseUrl) return;
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      const resp = await fetch(`${resolvedHomeBaseUrl}/ios/info?t=${Date.now()}`, { signal: ctrl.signal, cache: "no-store" });
+      clearTimeout(t);
+      if (!resp.ok) {
+        if (!forceResolve) { resolvedHomeBaseUrl = ""; }
+        return;
+      }
+      const info = await resp.json();
+      resolvedHomeInfo = info;
+      const wasConnected = tunnelConnected;
+      tunnelConnected = !!info.ikeConnected;
+      tunnelConnectedSince = info.ikeConnectedSince || (tunnelConnected ? (tunnelConnectedSince || Math.floor(Date.now() / 1000)) : 0);
+      if (tunnelBusyText && (wasConnected !== tunnelConnected || tunnelConnected)) {
+        tunnelBusyText = "";
+      }
+      if (wasConnected !== tunnelConnected) {
+        logLine(tunnelConnected
+          ? `[Tunnel] Connected to host [${code}] (10.7.0.3 active).`
+          : `[Tunnel] Disconnected from host [${code}].`, tunnelConnected ? "ok" : "");
+      }
+      renderConnectState();
+    } catch {
+      // Host may have restarted with a new tunnel URL; clear cached URL so next poll re-resolves
+      if (!forceResolve) resolvedHomeBaseUrl = "";
+    } finally {
+      pollInFlight = false;
+    }
+  }
+
+  function schedulePostTogglePolls() {
+    const prevConnected = tunnelConnected;
+    [900, 2200, 4000, 6500].forEach(ms => {
+      setTimeout(() => { pollLiveTunnelState(false); }, ms);
+    });
+    // Never stay permanently stuck in "Connecting..." / "Disconnecting..." even if offline
+    setTimeout(() => {
+      if (tunnelBusyText) {
+        tunnelBusyText = "";
+        if (tunnelConnected === prevConnected) {
+          // Offline fallback: reflect expected toggle cleanly if host status couldn't be queried
+          renderConnectState();
+        }
+      }
+    }, 5500);
+  }
+
+  setInterval(() => {
+    if (tunnelConnected && tunnelConnectedSince > 0) renderConnectState();
+  }, 1000);
+
+  setInterval(() => {
+    if (!document.hidden && !showingSetup && (state.code || "").length === 6) {
+      pollLiveTunnelState(false);
+    }
+  }, 5000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && (state.code || "").length === 6) {
+      pollLiveTunnelState(false);
+    }
+  });
+  window.addEventListener("focus", () => {
+    if ((state.code || "").length === 6) pollLiveTunnelState(false);
+  });
+  window.addEventListener("pageshow", () => {
+    if ((state.code || "").length === 6) pollLiveTunnelState(false);
+  });
 
   tabSetup.addEventListener("click", () => { showingSetup = true; renderMode(); });
   tabClient.addEventListener("click", () => { showingSetup = false; renderMode(); });
@@ -1333,10 +1473,10 @@
       return { ts, endpoint: wss.slice(0, hashIdx), fingerprint: wss.slice(hashIdx + 1).toLowerCase() };
     } catch { return null; }
   }
-  async function resolveCodeToFingerprint(code) {
+  async function resolveCodeToFingerprint(code, quiet = false) {
     const topicBytes = await sha256Bytes("HomeVPN-Phase5-Rendezvous-Topic-v1:" + code);
     const topic = "hvpn5_" + bytesToHex(topicBytes.slice(0, 12));
-    logLine(`[CodeRelay] Looking up Home PC [${code}]...`);
+    if (!quiet) logLine(`[CodeRelay] Looking up host [${code}]...`);
     const pollOnce = async () => {
       const results = await Promise.all(NTFY_RELAYS.map(async base => {
         try {
@@ -1380,24 +1520,28 @@
 
   $("btnConnect").addEventListener("click", async () => {
     const code = (state.code || "").trim();
-    if (code.length !== 6) { setStatus("Enter your Home PC's 6-digit code.", true); codeInput.focus(); return; }
+    if (code.length !== 6) { setStatus("Enter your host device's 6-digit code.", true); codeInput.focus(); return; }
     const host = (state.relayHost || "").trim();
     const isDirectIP = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
 
     $("btnConnect").disabled = true;
     try {
       if (host && !isDirectIP) {
-        setStatus(`Authorizing Home PC [${code}]...`);
+        tunnelBusyText = `Authorizing host [${code}]...`;
+        setStatus(tunnelBusyText);
         const res = await resolveCodeToFingerprint(code);
-        if (!res) throw new Error(`No online Home PC found for [${code}].`);
+        if (!res) throw new Error(`No online host found for [${code}].`);
         await sendRelayKnock(host, code, res.fingerprint);
         logLine("[Relay] Authorized! Triggering native iOS IKEv2 VPN...", "ok");
       } else {
-        logLine(`[Direct] Triggering native iOS IKEv2 VPN (${host || "local"})...`, "ok");
+        logLine(`[Direct] ${tunnelConnected ? "Disconnecting" : "Connecting"} native iOS IKEv2 VPN (${host || "local"})...`, "ok");
       }
-      setStatus("Toggling Dromos VPN...");
+      tunnelBusyText = tunnelConnected ? "Disconnecting..." : "Connecting...";
+      setStatus(tunnelBusyText);
+      schedulePostTogglePolls();
       window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(state.shortcutName || "Dromos VPN")}`;
     } catch (e) {
+      tunnelBusyText = "";
       setStatus(e.message || "Connection failed.", true);
       logLine(`[Error] ${e.message || e}`, "err");
     } finally {
@@ -1599,8 +1743,9 @@
 
   buildPresetGrid();
   renderMode();
-  if (state.code.length === 6 && showingSetup) {
-    lookupHomePCForSetup(state.code);
+  if (state.code.length === 6) {
+    if (showingSetup) lookupHomePCForSetup(state.code);
+    else pollLiveTunnelState(false);
   }
   if ("serviceWorker" in navigator && location.protocol === "https:" && !location.pathname.startsWith("/ios")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
