@@ -7,27 +7,27 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Dromos VPN" />
 <meta name="theme-color" content="#06060B" />
-<link rel="apple-touch-icon" href="/ios/assets/logo.png" />
+<link rel="apple-touch-icon" href="assets/logo.png" />
 <title>Dromos VPN</title>
 <!--DROMOS_AUTO_CONFIG-->
 <style>
   @font-face {
     font-family: "Chakra Petch";
-    src: url("/ios/assets/ChakraPetch-Regular.ttf") format("truetype");
+    src: url("assets/ChakraPetch-Regular.ttf") format("truetype");
     font-weight: 400;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: "Chakra Petch";
-    src: url("/ios/assets/ChakraPetch-SemiBold.ttf") format("truetype");
+    src: url("assets/ChakraPetch-SemiBold.ttf") format("truetype");
     font-weight: 600;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: "Chakra Petch";
-    src: url("/ios/assets/ChakraPetch-Bold.ttf") format("truetype");
+    src: url("assets/ChakraPetch-Bold.ttf") format("truetype");
     font-weight: 700;
     font-style: normal;
     font-display: swap;
@@ -301,6 +301,14 @@
     border: 1px solid rgba(237, 233, 254, 0.45);
   }
   .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+  .host-badge {
+    font-size: 11.5px; font-weight: 600; line-height: 1.38;
+    padding: 8px 10px; border-radius: 9px; margin-bottom: 12px;
+    background: var(--bg-log); border: 1px solid var(--accent-rim);
+    color: var(--text-secondary);
+  }
+  .host-badge.ok { border-color: rgba(167, 139, 250, 0.65); color: var(--log-ok); background: rgba(124, 58, 237, 0.14); }
+  .host-badge.warn { border-color: rgba(255, 125, 168, 0.65); color: var(--error); background: rgba(255, 125, 168, 0.08); }
   .subtle-link {
     font-family: "Chakra Petch", sans-serif;
     background: none; border: 0; color: var(--accent-soft); font-size: 12px; font-weight: 600;
@@ -322,7 +330,7 @@
 <div class="wrap">
   <div class="header">
     <div class="brand-row">
-      <img class="brand-logo" src="/ios/assets/logo.png" alt="Dromos VPN" />
+      <img class="brand-logo" src="assets/logo.png" alt="Dromos VPN" />
       <div class="brand">
         <h1>DROMOS VPN</h1>
         <small id="headerSub">CLOUD RELAY • AUTO-DNS PRESERVED</small>
@@ -336,8 +344,14 @@
   <!-- =================================================================== -->
   <section id="view-setup">
     <div class="neon-card active-glow">
-      <span class="lbl">Install Dromos VPN on iPhone</span>
+      <span class="lbl">1. Enter Your Home PC 6-Digit Code</span>
+      <div class="code-well" style="margin-bottom: 8px;">
+        <input id="setupCodeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+        <button id="btnSetupPaste" class="mini-btn" style="padding: 8px 12px;" type="button">Paste</button>
+      </div>
+      <div id="setupHostBadge" class="host-badge">Enter the 6-digit code shown on your Home PC Dromos VPN app.</div>
 
+      <span class="lbl">2. Home Screen Icon (Optional)</span>
       <div class="icon-stage">
         <canvas id="iconCanvas" width="180" height="180"></canvas>
         <div style="flex: 1;">
@@ -363,16 +377,16 @@
       <div style="margin-top: 13px;">
         <div class="hero-step">
           <div class="num">1</div>
-          <div>Tap <strong>Install Dromos VPN</strong> above, then tap <strong>Allow</strong> on Safari's prompt.</div>
+          <div>Enter your <strong>6-digit code</strong> above, tap <strong>Install Dromos VPN</strong>, and tap <strong>Allow</strong> on Safari's prompt.</div>
         </div>
         <div class="hero-step">
           <div class="num">2</div>
-          <div>Open <strong>Settings → Profile Downloaded → Install</strong>. Your Dromos icon appears right on your Home Screen.</div>
+          <div>Open <strong>Settings → General → VPN &amp; Device Management → Dromos VPN → Install</strong>. <span style="color:var(--text-muted);">(iOS says "Not Signed" because this free profile is generated for your own Home PC—that's normal.)</span></div>
         </div>
         <div class="hero-step" style="margin-bottom: 0;">
           <div class="num">3</div>
           <div>
-            In Apple <strong>Shortcuts</strong>, add 1 action: <strong>Set VPN → Toggle → Dromos VPN</strong> and name it <strong>Dromos VPN</strong>.
+            In Apple <strong>Shortcuts</strong>, add 1 action: <strong>Set VPN → Toggle → Dromos VPN</strong> and name it <strong>Dromos VPN</strong>. Then open your new Home Screen icon and tap <strong>Connect</strong>!
             <div style="margin-top: 7px;">
               <button id="btnOpenShortcuts" class="mini-btn" style="padding: 6px 11px; font-size: 11px;" type="button">Open Shortcuts App</button>
             </div>
@@ -381,7 +395,7 @@
       </div>
 
       <details style="margin-top: 10px;">
-        <summary>Customize &amp; Advanced (Hue, Name, Relay, Wi-Fi) ▾</summary>
+        <summary>Customize &amp; Advanced (Hue, Name, Relay, On-Demand) ▾</summary>
         <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
           <div>
             <span class="lbl" style="font-size: 10px;">Custom Icon Hue Shift (<span id="hueVal">0</span>°)</span>
@@ -393,12 +407,12 @@
           </div>
           <button id="btnUpdateIconOnly" class="mini-btn" style="padding: 9px; width: 100%;" type="button">Update Home Screen Icon Only (Keep VPN)</button>
           <div>
-            <span class="lbl" style="font-size: 10px;">Server / Relay Address (Auto-Filled)</span>
+            <span class="lbl" style="font-size: 10px;">Server / Relay Address (Auto-Filled from Code)</span>
             <input id="relayHostInput" class="text-input" type="text" placeholder="Auto-detected from Home PC" />
           </div>
           <div class="switch-row">
-            <span>Auto-Reconnect on Sleep / Wi-Fi Switch</span>
-            <input id="chkOnDemand" type="checkbox" checked />
+            <span>Always-On VPN (On-Demand — enable only after first successful connect)</span>
+            <input id="chkOnDemand" type="checkbox" />
           </div>
           <div>
             <span class="lbl" style="font-size: 10px;">Exclude Home Wi-Fi Name (Optional)</span>
@@ -455,7 +469,8 @@
 
 <script>
 (() => {
-  const STORE_KEY = "dromos_ios_state_v3";
+  const STORE_KEY = "dromos_ios_state_v4";
+  const PERMANENT_APP_URL = "https://owkword.github.io/dromos-vpn/";
   const DEFAULT_PSK = "DromosVPN-Universal-IKEv2-PSK-v1";
   const NTFY_RELAYS = [
     "https://ntfy.sh",
@@ -483,7 +498,7 @@
     code: autoCfg.code || "",
     relayHost: autoCfg.relay || autoCfg.lanIP || "",
     shortcutName: "Dromos VPN",
-    onDemand: true,
+    onDemand: false,
     homeWifi: "",
     appLabel: "Dromos VPN",
     iconPreset: "original",
@@ -492,6 +507,10 @@
   };
 
   let state = loadState();
+  let resolvedHomeBaseUrl = (location.pathname.startsWith("/ios")) ? location.origin : "";
+  let resolvedHomeInfo = null;
+  let lookupSeq = 0;
+
   const officialLogo = new Image();
   officialLogo.crossOrigin = "anonymous";
   let logoLoaded = false;
@@ -500,7 +519,15 @@
     let s = { ...defaultState };
     try {
       const raw = localStorage.getItem(STORE_KEY);
-      if (raw) s = { ...s, ...JSON.parse(raw) };
+      if (raw) {
+        s = { ...s, ...JSON.parse(raw) };
+      } else {
+        const oldRaw = localStorage.getItem("dromos_ios_state_v3");
+        if (oldRaw) {
+          const old = JSON.parse(oldRaw);
+          s = { ...s, ...old, onDemand: false };
+        }
+      }
     } catch {}
     try {
       if (location.hash && location.hash.startsWith("#cfg=")) {
@@ -524,6 +551,8 @@
   const viewSetup = $("view-setup");
   const viewApp = $("view-app");
   const btnModeSwitch = $("btnModeSwitch");
+  const setupCodeInput = $("setupCodeInput");
+  const setupHostBadge = $("setupHostBadge");
   const codeInput = $("codeInput");
   const relayHostInput = $("relayHostInput");
   const shortcutNameInput = $("shortcutNameInput");
@@ -577,6 +606,7 @@
     statusDot.className = isErr ? "dot err" : "dot";
   }
 
+  setupCodeInput.value = state.code;
   codeInput.value = state.code;
   relayHostInput.value = state.relayHost;
   shortcutNameInput.value = state.shortcutName;
@@ -587,28 +617,106 @@
   hueVal.textContent = state.iconHue || 0;
   if (state.iconCustomDataUrl) $("btnClearPhoto").classList.remove("hidden");
 
-  codeInput.addEventListener("input", () => {
-    const clean = codeInput.value.replace(/\D/g, "").slice(0, 6);
-    codeInput.value = clean; state.code = clean; saveState();
-  });
+  function setSetupBadge(msg, kind = "") {
+    setupHostBadge.textContent = msg;
+    setupHostBadge.className = "host-badge" + (kind ? " " + kind : "");
+  }
+
+  async function lookupHomePCForSetup(code) {
+    const mySeq = ++lookupSeq;
+    resolvedHomeInfo = null;
+    if (code.length !== 6) {
+      setSetupBadge("Enter the 6-digit code shown on your Home PC Dromos VPN app.");
+      return null;
+    }
+    setSetupBadge(`Looking up Home PC [${code}]...`);
+    try {
+      const res = await resolveCodeToFingerprint(code);
+      if (mySeq !== lookupSeq) return null;
+      if (!res || !res.endpoint) {
+        setSetupBadge(`No online Home PC found for [${code}]. Make sure your Home PC is running Dromos VPN Host mode.`, "warn");
+        return null;
+      }
+      const hostOnly = res.endpoint.replace(/^https?:\/\//i, "").replace(/^wss?:\/\//i, "").split("/")[0].split(":")[0];
+      const baseUrl = `https://${hostOnly}`;
+      resolvedHomeBaseUrl = baseUrl;
+
+      let info = null;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5000);
+        const resp = await fetch(`${baseUrl}/ios/info`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (resp.ok) info = await resp.json();
+      } catch {}
+      if (mySeq !== lookupSeq) return null;
+
+      resolvedHomeInfo = info;
+      if (info) {
+        const detectedHost = (info.relay || info.lanIP || "").trim();
+        if (detectedHost && (!state.relayHost || /^\d{1,3}(\.\d{1,3}){3}$/.test(state.relayHost))) {
+          state.relayHost = detectedHost;
+          relayHostInput.value = detectedHost;
+          saveState();
+        }
+        const ready = !!(info.ikeDirectReady || info.ikeRelayReady);
+        if (ready && (state.relayHost || detectedHost)) {
+          setSetupBadge(`Home PC [${code}] Online & Ready (${state.relayHost || detectedHost})`, "ok");
+        } else if (!ready) {
+          setSetupBadge(`Home PC [${code}] found, but UDP 500/4500 is blocked on that PC. Check Live Tunnel on your Home PC (or set a Relay) before connecting.`, "warn");
+        } else {
+          setSetupBadge(`Home PC [${code}] Online. Set Server / Relay Address in Advanced if needed.`, "ok");
+        }
+      } else {
+        setSetupBadge(`Home PC [${code}] Online (${hostOnly}). Update Home PC to v1.0.3 for auto-IP detection.`, "ok");
+      }
+      return { baseUrl, info, fingerprint: res.fingerprint };
+    } catch {
+      if (mySeq !== lookupSeq) return null;
+      setSetupBadge(`Could not reach Home PC [${code}]. Check internet and try again.`, "warn");
+      return null;
+    }
+  }
+
+  function syncCode(val, triggerLookup = true) {
+    const clean = (val || "").replace(/\D/g, "").slice(0, 6);
+    setupCodeInput.value = clean;
+    codeInput.value = clean;
+    state.code = clean;
+    saveState();
+    if (triggerLookup) {
+      if (clean.length === 6) lookupHomePCForSetup(clean);
+      else setSetupBadge("Enter the 6-digit code shown on your Home PC Dromos VPN app.");
+    }
+  }
+
+  setupCodeInput.addEventListener("input", () => syncCode(setupCodeInput.value, true));
+  codeInput.addEventListener("input", () => syncCode(codeInput.value, false));
   relayHostInput.addEventListener("input", () => { state.relayHost = relayHostInput.value.trim(); saveState(); });
   shortcutNameInput.addEventListener("input", () => { state.shortcutName = shortcutNameInput.value.trim() || "Dromos VPN"; saveState(); });
   chkOnDemand.addEventListener("change", () => { state.onDemand = chkOnDemand.checked; saveState(); });
   homeWifiInput.addEventListener("input", () => { state.homeWifi = homeWifiInput.value.trim(); saveState(); });
   appLabelInput.addEventListener("input", () => { state.appLabel = appLabelInput.value.trim() || "Dromos VPN"; saveState(); });
 
+  $("btnSetupPaste").addEventListener("click", async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      const digits = (txt || "").replace(/\D/g, "").slice(0, 6);
+      if (digits) syncCode(digits, true);
+    } catch { setupCodeInput.focus(); }
+  });
   $("btnPaste").addEventListener("click", async () => {
     try {
       const txt = await navigator.clipboard.readText();
       const digits = (txt || "").replace(/\D/g, "").slice(0, 6);
-      if (digits) { codeInput.value = digits; state.code = digits; saveState(); }
+      if (digits) syncCode(digits, false);
     } catch { codeInput.focus(); }
   });
   $("btnClearLog").addEventListener("click", () => { consoleLog.innerHTML = ""; });
 
   // Icon Studio using the real official logo.png
   officialLogo.onload = () => { logoLoaded = true; drawIcon(); };
-  officialLogo.src = "/ios/assets/logo.png";
+  officialLogo.src = "assets/logo.png";
 
   function buildPresetGrid() {
     const grid = $("presetGrid");
@@ -854,10 +962,9 @@
     });
   }
   function buildAppUrlWithBackupHash() {
-    const base = location.href.split("#")[0];
     const b64 = btoa(JSON.stringify({ code: state.code, relayHost: state.relayHost, shortcutName: state.shortcutName }))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    return `${base}#cfg=${b64}`;
+    return `${PERMANENT_APP_URL}#cfg=${b64}`;
   }
   function buildWebClipPayloadXml(iconB64) {
     const label = escXml(state.appLabel || "Dromos VPN");
@@ -878,7 +985,8 @@
         </dict>`;
   }
   function buildIKEv2PayloadXml(remoteHost) {
-    let onDemandBlock = "";
+    let onDemandBlock = `
+                <key>OnDemandEnabled</key><integer>0</integer>`;
     if (state.onDemand) {
       let rulesXml = "";
       if (state.homeWifi) {
@@ -911,6 +1019,8 @@
                 <key>LocalIdentifier</key><string>iphone@dromos.vpn</string>
                 <key>AuthenticationMethod</key><string>SharedSecret</string>
                 <key>SharedSecret</key><string>${escXml(DEFAULT_PSK)}</string>
+                <key>AuthName</key><string>dromos</string>
+                <key>AuthPassword</key><string>dromos</string>
                 <key>ExtendedAuthEnabled</key><integer>0</integer>
                 <key>DisconnectOnIdle</key><integer>0</integer>
                 <key>EnableMobility</key><integer>1</integer>
@@ -934,9 +1044,10 @@
         </dict>`;
   }
   function downloadMobileConfig(xml, filename) {
-    if ((location.protocol === "https:" || location.protocol === "http:") && location.pathname.startsWith("/ios")) {
+    const profilePostUrl = resolvedHomeBaseUrl ? `${resolvedHomeBaseUrl.replace(/\/$/, "")}/ios/profile` : "";
+    if (profilePostUrl) {
       const form = document.createElement("form");
-      form.method = "POST"; form.action = "/ios/profile";
+      form.method = "POST"; form.action = profilePostUrl;
       const f1 = document.createElement("input"); f1.type = "hidden"; f1.name = "xml"; f1.value = xml;
       const f2 = document.createElement("input"); f2.type = "hidden"; f2.name = "filename"; f2.value = filename;
       form.appendChild(f1); form.appendChild(f2);
@@ -953,10 +1064,24 @@
     setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 2500);
   }
 
-  $("btnInstallProfile").addEventListener("click", () => {
-    const host = (state.relayHost || "").trim();
-    if (!host) { alert("Open Customize & Advanced and enter your Server / Relay Address first."); return; }
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  $("btnInstallProfile").addEventListener("click", async () => {
+    const code = (state.code || "").trim();
+    if (code.length !== 6) {
+      setSetupBadge("Enter your Home PC's 6-digit code first!", "warn");
+      setupCodeInput.focus();
+      return;
+    }
+    $("btnInstallProfile").disabled = true;
+    try {
+      if (!resolvedHomeBaseUrl || !state.relayHost) {
+        await lookupHomePCForSetup(code);
+      }
+      const host = (state.relayHost || "").trim();
+      if (!host) {
+        alert("Could not auto-detect your Home PC address. Make sure your Home PC is updated to v1.0.3 and running Host mode, or enter the Server / Relay Address under Customize & Advanced.");
+        return;
+      }
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -971,10 +1096,16 @@
     <key>PayloadVersion</key><integer>1</integer>
 </dict>
 </plist>`;
-    downloadMobileConfig(xml, "DromosVPN.mobileconfig");
+      downloadMobileConfig(xml, "DromosVPN.mobileconfig");
+    } finally {
+      $("btnInstallProfile").disabled = false;
+    }
   });
 
-  $("btnUpdateIconOnly").addEventListener("click", () => {
+  $("btnUpdateIconOnly").addEventListener("click", async () => {
+    if (!resolvedHomeBaseUrl && (state.code || "").length === 6) {
+      await lookupHomePCForSetup(state.code);
+    }
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -994,6 +1125,9 @@
 
   buildPresetGrid();
   renderMode();
+  if (state.code.length === 6 && showingSetup) {
+    lookupHomePCForSetup(state.code);
+  }
   logLine("[Dromos VPN Ready] Static 6-Digit Code + Native IKEv2 MOBIKE active.");
 })();
 </script>

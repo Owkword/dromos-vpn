@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Dromos VPN" />
+<meta name="theme-color" content="#06060B" />
+<link rel="apple-touch-icon" href="assets/logo.png" />
+<title>Dromos VPN</title>
+<!--DROMOS_AUTO_CONFIG-->
+<style>
+  @font-face {
+    font-family: "Chakra Petch";
+    src: url("assets/ChakraPetch-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Chakra Petch";
+    src: url("assets/ChakraPetch-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Chakra Petch";
+    src: url("assets/ChakraPetch-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* Exact DromosUI.Theme palette from Windows DromosVPN.cs */
+  :root {
+    --bg-deep: #06060B;
+    --bg-track: #0B0B15;
+    --bg-card-top: #10101D;
+    --bg-card-bottom: #090913;
+    --bg-field: #070710;
+    --bg-log: #05050A;
+    --pill-bg: #0A0A14;
+    --telemetry-bg: #131326;
+    --telemetry-hi: #211159;
+
+    --accent: #7C3AED;
+    --accent-mid: #8B5CF6;
+    --accent-core: #C4B5FD;
+    --accent-tube: #EDE9FE;
+    --accent-deep: #4C1D95;
+    --accent-bright: #D8B4FE;
+    --accent-soft: #A78BFA;
+    --accent-rim: #2D1F4D;
+    --accent-dim-line: #1D1433;
+
+    --text-primary: #F6F4FF;
+    --text-secondary: #B8B0D4;
+    --text-muted: #736B90;
+    --log-text: #DFDBF0;
+    --log-ts: #6D658A;
+    --log-ok: #E6D6FF;
+    --error: #FF7DA8;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background-color: var(--bg-deep);
+    background-image:
+      radial-gradient(ellipse 85% 45% at 50% -10%, rgba(124, 58, 237, 0.28) 0%, rgba(76, 29, 149, 0.10) 45%, transparent 72%),
+      radial-gradient(circle at 85% 95%, rgba(139, 92, 246, 0.14) 0%, transparent 50%),
+      linear-gradient(180deg, #07070E 0%, #06060B 55%, #05050A 100%);
+    color: var(--text-primary);
+    font-family: "Chakra Petch", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    overscroll-behavior-y: none;
+  }
+
+  .wrap {
+    max-width: 460px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 14px) + 12px) 16px calc(env(safe-area-inset-bottom, 18px) + 26px);
+    display: flex; flex-direction: column; gap: 13px;
+  }
+
+  /* Header matching Windows DromosForm chrome */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--accent-dim-line);
+  }
+  .brand-row { display: flex; align-items: center; gap: 11px; }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 10px; object-fit: cover;
+    box-shadow: 0 0 14px rgba(124, 58, 237, 0.55), 0 0 0 1px rgba(216, 180, 254, 0.45);
+  }
+  .brand h1 {
+    margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 2.2px;
+    color: var(--text-primary);
+    text-shadow: 0 0 16px rgba(139, 92, 246, 0.55);
+  }
+  .brand small {
+    display: block; margin-top: 1px; font-size: 9.5px; letter-spacing: 1.3px;
+    color: var(--accent-bright); font-weight: 600; text-transform: uppercase;
+  }
+
+  /* Neon-tube card matching Theme.PaintNeonCard */
+  .neon-card {
+    background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card-bottom) 100%);
+    border-radius: 14px; padding: 16px;
+    border: 1px solid rgba(139, 92, 246, 0.36);
+    box-shadow:
+      inset 0 1px 0 rgba(237, 233, 254, 0.10),
+      0 0 0 1px rgba(45, 31, 77, 0.55),
+      0 10px 28px rgba(0, 0, 0, 0.55);
+    position: relative;
+  }
+  .neon-card.active-glow {
+    border-color: rgba(196, 181, 253, 0.62);
+    box-shadow:
+      inset 0 1px 0 rgba(237, 233, 254, 0.18),
+      0 0 18px rgba(124, 58, 237, 0.30),
+      0 0 2px rgba(237, 233, 254, 0.45),
+      0 12px 30px rgba(0, 0, 0, 0.60);
+  }
+
+  /* MiniGoldButton style */
+  .mini-btn {
+    font-family: "Chakra Petch", sans-serif;
+    background: linear-gradient(180deg, #16112B 0%, #0D0B1B 100%);
+    color: var(--accent-bright);
+    border: 1px solid rgba(167, 139, 250, 0.42);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.18);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .mini-btn:active { transform: scale(0.97); }
+
+  .lbl {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px;
+    color: var(--accent-bright); text-transform: uppercase;
+    margin-bottom: 7px; display: block;
+  }
+
+  /* GoldFieldPanel style */
+  .code-well {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-log);
+    border: 1px solid var(--accent-rim);
+    border-radius: 10px;
+    padding: 6px 8px 6px 12px;
+    margin-bottom: 13px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 12px rgba(124, 58, 237, 0.14);
+  }
+  .code-well:focus-within {
+    border-color: var(--accent-soft);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 16px rgba(139, 92, 246, 0.35);
+  }
+  .code-input {
+    flex: 1; background: transparent; border: 0; outline: none;
+    color: #F3EEFF;
+    font-family: "Chakra Petch", ui-monospace, monospace;
+    font-size: 28px; font-weight: 700; letter-spacing: 7px;
+    text-align: center; width: 100%; min-width: 0;
+  }
+
+  .text-input {
+    width: 100%; background: var(--bg-log); color: var(--text-primary);
+    border: 1px solid var(--accent-rim); border-radius: 8px;
+    padding: 9px 11px; font-size: 13.5px; outline: none;
+    font-family: "Chakra Petch", sans-serif;
+  }
+  .text-input:focus { border-color: var(--accent-soft); }
+
+  /* Primary GoldButton style (Amethyst Neon Tube) */
+  .btn-primary {
+    width: 100%; padding: 16px 14px; border-radius: 11px; border: 1px solid rgba(237, 233, 254, 0.55);
+    font-family: "Chakra Petch", sans-serif;
+    background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 48%, #4C1D95 100%);
+    color: #FFFFFF; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 0 22px rgba(124, 58, 237, 0.55),
+      0 6px 18px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .btn-primary:active { transform: scale(0.985); filter: brightness(1.08); }
+  .btn-primary:disabled { opacity: 0.55; }
+  .btn-primary .btn-title { font-size: 18px; font-weight: 700; letter-spacing: 0.8px; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary .btn-sub { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--accent-tube); opacity: 0.9; text-transform: uppercase; }
+
+  /* Secondary GoldButton style */
+  .btn-sec {
+    flex: 1; padding: 11px 10px; border-radius: 10px;
+    font-family: "Chakra Petch", sans-serif;
+    background: linear-gradient(180deg, #131224 0%, #0A0A14 100%);
+    color: var(--text-primary);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    font-size: 12.5px; font-weight: 600; letter-spacing: 0.4px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.06);
+  }
+  .btn-sec:active { transform: scale(0.98); border-color: var(--accent-bright); }
+
+  .row { display: flex; gap: 8px; align-items: center; }
+
+  /* Status Pill matching Windows statusPill */
+  .status-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--pill-bg);
+    border: 1px solid rgba(139, 92, 246, 0.36);
+    border-radius: 10px; padding: 10px 12px;
+    box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.06), 0 0 14px rgba(124, 58, 237, 0.14);
+  }
+  @keyframes pulseDot {
+    0%, 100% { box-shadow: 0 0 6px var(--accent-mid), 0 0 0 2px rgba(124, 58, 237, 0.28); }
+    50%      { box-shadow: 0 0 14px var(--accent-tube), 0 0 0 5px rgba(124, 58, 237, 0.40); }
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: var(--accent-tube);
+    animation: pulseDot 2.2s ease-in-out infinite;
+  }
+  .dot.err { background: var(--error); animation: none; box-shadow: 0 0 8px var(--error); }
+  .status-text { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); flex: 1; line-height: 1.3; }
+  .telemetry-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; font-weight: 700; color: var(--accent-bright);
+    background: var(--telemetry-bg);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+  }
+  .telemetry-pill.hi {
+    background: var(--telemetry-hi); color: #fff;
+    border-color: rgba(237, 233, 254, 0.65);
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+  }
+
+  /* Log console matching Windows logField */
+  .console-wrap {
+    background: var(--bg-log);
+    border: 1px solid var(--accent-rim);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .console {
+    max-height: 175px; overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; line-height: 1.48; color: var(--log-text);
+  }
+  .console .ts { color: var(--log-ts); }
+  .console .ok { color: var(--log-ok); }
+  .console .err { color: var(--error); }
+  .hidden { display: none !important; }
+
+  /* Guided setup & Icon Studio */
+  .icon-stage {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+    background: var(--bg-log); border: 1px solid var(--accent-rim);
+    border-radius: 12px; padding: 12px;
+  }
+  #iconCanvas {
+    width: 78px; height: 78px; border-radius: 18px; flex-shrink: 0;
+    box-shadow: 0 0 18px rgba(124, 58, 237, 0.38), 0 6px 16px rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(216, 180, 254, 0.35);
+  }
+  .presets {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
+  }
+  .preset-btn {
+    font-family: "Chakra Petch", sans-serif;
+    border: 1px solid var(--accent-rim); border-radius: 8px;
+    padding: 7px 3px; background: var(--bg-log); color: var(--text-secondary);
+    font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
+  }
+  .preset-btn.active {
+    border-color: var(--accent-tube); color: #fff;
+    background: rgba(124, 58, 237, 0.28);
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.35);
+  }
+  .swatch {
+    width: 18px; height: 18px; border-radius: 5px; margin: 0 auto 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .hero-step {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--bg-log); border: 1px solid var(--accent-dim-line);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+    font-size: 12.5px; line-height: 1.42; color: var(--text-secondary);
+  }
+  .hero-step strong { color: var(--text-primary); }
+  .num {
+    width: 22px; height: 22px; line-height: 22px; text-align: center;
+    border-radius: 6px; background: linear-gradient(180deg, var(--accent-mid), var(--accent-deep));
+    color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0;
+    border: 1px solid rgba(237, 233, 254, 0.45);
+  }
+  .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+  .host-badge {
+    font-size: 11.5px; font-weight: 600; line-height: 1.38;
+    padding: 8px 10px; border-radius: 9px; margin-bottom: 12px;
+    background: var(--bg-log); border: 1px solid var(--accent-rim);
+    color: var(--text-secondary);
+  }
+  .host-badge.ok { border-color: rgba(167, 139, 250, 0.65); color: var(--log-ok); background: rgba(124, 58, 237, 0.14); }
+  .host-badge.warn { border-color: rgba(255, 125, 168, 0.65); color: var(--error); background: rgba(255, 125, 168, 0.08); }
+  .subtle-link {
+    font-family: "Chakra Petch", sans-serif;
+    background: none; border: 0; color: var(--accent-soft); font-size: 12px; font-weight: 600;
+    text-decoration: underline; cursor: pointer; padding: 4px; width: 100%; text-align: center;
+  }
+  details summary {
+    cursor: pointer; font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px;
+    color: var(--accent-bright); padding: 6px 0; list-style: none; text-transform: uppercase;
+  }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; font-size: 12.5px; color: var(--text-secondary);
+  }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+  input[type="range"] { width: 100%; accent-color: var(--accent-mid); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="brand-row">
+      <img class="brand-logo" src="assets/logo.png" alt="Dromos VPN" />
+      <div class="brand">
+        <h1>DROMOS VPN</h1>
+        <small id="headerSub">CLOUD RELAY • AUTO-DNS PRESERVED</small>
+      </div>
+    </div>
+    <button id="btnModeSwitch" class="mini-btn" type="button">Setup / Icon</button>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- VIEW A: 1-TAP SAFARI INSTALLER (Auto-shown when opened in Safari)   -->
+  <!-- =================================================================== -->
+  <section id="view-setup">
+    <div class="neon-card active-glow">
+      <span class="lbl">1. Enter Your Home PC 6-Digit Code</span>
+      <div class="code-well" style="margin-bottom: 8px;">
+        <input id="setupCodeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+        <button id="btnSetupPaste" class="mini-btn" style="padding: 8px 12px;" type="button">Paste</button>
+      </div>
+      <div id="setupHostBadge" class="host-badge">Enter the 6-digit code shown on your Home PC Dromos VPN app.</div>
+
+      <span class="lbl">2. Home Screen Icon (Optional)</span>
+      <div class="icon-stage">
+        <canvas id="iconCanvas" width="180" height="180"></canvas>
+        <div style="flex: 1;">
+          <div style="font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px;">Home Screen Icon</div>
+          <div class="hint" style="margin-bottom: 8px;">Official Dromos prism by default—tint to match any Apple loadout or upload a photo.</div>
+          <div class="row">
+            <label class="mini-btn" style="padding: 6px 10px; font-size: 11px;">
+              Upload Photo
+              <input id="iconFileInput" type="file" accept="image/*" style="display: none;" />
+            </label>
+            <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 6px 10px; font-size: 11px;" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="presetGrid" class="presets"></div>
+
+      <button id="btnInstallProfile" class="btn-primary" type="button">
+        <span class="btn-title">Install Dromos VPN</span>
+        <span class="btn-sub">HOME SCREEN ICON + SILENT IKEv2 MOBIKE</span>
+      </button>
+
+      <div style="margin-top: 13px;">
+        <div class="hero-step">
+          <div class="num">1</div>
+          <div>Enter your <strong>6-digit code</strong> above, tap <strong>Install Dromos VPN</strong>, and tap <strong>Allow</strong> on Safari's prompt.</div>
+        </div>
+        <div class="hero-step">
+          <div class="num">2</div>
+          <div>Open <strong>Settings → General → VPN &amp; Device Management → Dromos VPN → Install</strong>. <span style="color:var(--text-muted);">(iOS says "Not Signed" because this free profile is generated for your own Home PC—that's normal.)</span></div>
+        </div>
+        <div class="hero-step" style="margin-bottom: 0;">
+          <div class="num">3</div>
+          <div>
+            In Apple <strong>Shortcuts</strong>, add 1 action: <strong>Set VPN → Toggle → Dromos VPN</strong> and name it <strong>Dromos VPN</strong>. Then open your new Home Screen icon and tap <strong>Connect</strong>!
+            <div style="margin-top: 7px;">
+              <button id="btnOpenShortcuts" class="mini-btn" style="padding: 6px 11px; font-size: 11px;" type="button">Open Shortcuts App</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <details style="margin-top: 10px;">
+        <summary>Customize &amp; Advanced (Hue, Name, Relay, On-Demand) ▾</summary>
+        <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
+          <div>
+            <span class="lbl" style="font-size: 10px;">Custom Icon Hue Shift (<span id="hueVal">0</span>°)</span>
+            <input id="hueSlider" type="range" min="0" max="360" value="0" />
+          </div>
+          <div>
+            <span class="lbl" style="font-size: 10px;">Home Screen App Name</span>
+            <input id="appLabelInput" class="text-input" type="text" maxlength="20" value="Dromos VPN" />
+          </div>
+          <button id="btnUpdateIconOnly" class="mini-btn" style="padding: 9px; width: 100%;" type="button">Update Home Screen Icon Only (Keep VPN)</button>
+          <div>
+            <span class="lbl" style="font-size: 10px;">Server / Relay Address (Auto-Filled from Code)</span>
+            <input id="relayHostInput" class="text-input" type="text" placeholder="Auto-detected from Home PC" />
+          </div>
+          <div class="switch-row">
+            <span>Always-On VPN (On-Demand — enable only after first successful connect)</span>
+            <input id="chkOnDemand" type="checkbox" />
+          </div>
+          <div>
+            <span class="lbl" style="font-size: 10px;">Exclude Home Wi-Fi Name (Optional)</span>
+            <input id="homeWifiInput" class="text-input" type="text" placeholder="Leave blank to connect on all networks" />
+          </div>
+          <div>
+            <span class="lbl" style="font-size: 10px;">Shortcut Name</span>
+            <input id="shortcutNameInput" class="text-input" type="text" value="Dromos VPN" />
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <button id="btnGoToApp" class="subtle-link" type="button">Already installed? Open Tunnel Controls →</button>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- VIEW B: EVERYDAY DROMOS APP (Matches Windows Remote Client Screen)  -->
+  <!-- =================================================================== -->
+  <section id="view-app" class="hidden">
+    <div class="neon-card active-glow">
+      <span class="lbl">Enter Home PC 6-Digit Code</span>
+      <div class="code-well">
+        <input id="codeInput" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+        <button id="btnPaste" class="mini-btn" style="padding: 8px 12px;" type="button">Paste</button>
+      </div>
+
+      <button id="btnConnect" class="btn-primary" type="button">
+        <span class="btn-title">Connect / Disconnect</span>
+        <span class="btn-sub">START OR STOP REMOTE TUNNEL</span>
+      </button>
+
+      <div class="row" style="margin-top: 10px;">
+        <button id="btnCheckIP" class="btn-sec" type="button">Check My Public IP</button>
+        <button id="btnToggleLog" class="btn-sec" type="button">Live Tunnel ▾</button>
+      </div>
+    </div>
+
+    <div class="status-pill" style="margin-top: 12px;">
+      <div id="statusDot" class="dot"></div>
+      <div id="statusText" class="status-text">Remote Client Ready (10.7.0.3) • Tap Connect</div>
+      <div id="ipChip" class="telemetry-pill hi hidden"></div>
+    </div>
+
+    <div id="logCard" class="console-wrap hidden" style="margin-top: 12px;">
+      <div class="row" style="justify-content: space-between; margin-bottom: 7px;">
+        <span class="lbl" style="margin: 0; font-size: 10px;">Live Tunnel Console</span>
+        <button id="btnClearLog" class="mini-btn" style="padding: 3px 9px; font-size: 10.5px;" type="button">Clear</button>
+      </div>
+      <div id="consoleLog" class="console"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const STORE_KEY = "dromos_ios_state_v4";
+  const PERMANENT_APP_URL = "https://owkword.github.io/dromos-vpn/";
+  const DEFAULT_PSK = "DromosVPN-Universal-IKEv2-PSK-v1";
+  const NTFY_RELAYS = [
+    "https://ntfy.sh",
+    "https://ntfy.envs.net",
+    "https://ntfy.tedomum.net",
+    "https://ntfy.hostux.net"
+  ];
+
+  // Filter presets applied directly to the official Dromos Delta-prism logo.png
+  const ICON_PRESETS = [
+    { id: "original", name: "Dromos",   swatch: "linear-gradient(135deg,#0B081A,#7C3AED)", filter: "none", hue: 0 },
+    { id: "glass",    name: "Glass",    swatch: "linear-gradient(135deg,#E2E8F0,#94A3B8)", filter: "grayscale(1) brightness(1.45) contrast(1.08)", hue: 0 },
+    { id: "obsidian", name: "Obsidian", swatch: "linear-gradient(135deg,#111116,#4B5563)", filter: "grayscale(1) contrast(1.18) brightness(0.95)", hue: 0 },
+    { id: "cyan",     name: "Cyan",     swatch: "linear-gradient(135deg,#061826,#22D3EE)", filter: "hue-rotate(-88deg) saturate(1.25)", hue: 272 },
+    { id: "emerald",  name: "Emerald",  swatch: "linear-gradient(135deg,#061C12,#34D399)", filter: "hue-rotate(-145deg) saturate(1.25)", hue: 215 },
+    { id: "crimson",  name: "Crimson",  swatch: "linear-gradient(135deg,#200610,#FB7185)", filter: "hue-rotate(85deg) saturate(1.3)", hue: 85 },
+    { id: "gold",     name: "Gold",     swatch: "linear-gradient(135deg,#1E1405,#FBBF24)", filter: "hue-rotate(138deg) saturate(1.35) brightness(1.05)", hue: 138 },
+    { id: "rose",     name: "Ultrapink",swatch: "linear-gradient(135deg,#220820,#F472B6)", filter: "hue-rotate(48deg) saturate(1.3)", hue: 48 }
+  ];
+
+  const autoCfg = window.DROMOS_AUTO || {};
+  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
+
+  const defaultState = {
+    code: autoCfg.code || "",
+    relayHost: autoCfg.relay || autoCfg.lanIP || "",
+    shortcutName: "Dromos VPN",
+    onDemand: false,
+    homeWifi: "",
+    appLabel: "Dromos VPN",
+    iconPreset: "original",
+    iconHue: 0,
+    iconCustomDataUrl: ""
+  };
+
+  let state = loadState();
+  let resolvedHomeBaseUrl = (location.pathname.startsWith("/ios")) ? location.origin : "";
+  let resolvedHomeInfo = null;
+  let lookupSeq = 0;
+
+  const officialLogo = new Image();
+  officialLogo.crossOrigin = "anonymous";
+  let logoLoaded = false;
+
+  function loadState() {
+    let s = { ...defaultState };
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        s = { ...s, ...JSON.parse(raw) };
+      } else {
+        const oldRaw = localStorage.getItem("dromos_ios_state_v3");
+        if (oldRaw) {
+          const old = JSON.parse(oldRaw);
+          s = { ...s, ...old, onDemand: false };
+        }
+      }
+    } catch {}
+    try {
+      if (location.hash && location.hash.startsWith("#cfg=")) {
+        const b64 = location.hash.slice(5).replace(/-/g, "+").replace(/_/g, "/");
+        const parsed = JSON.parse(atob(b64));
+        if (!s.code && parsed.code) s.code = parsed.code;
+        if (!s.relayHost && parsed.relayHost) s.relayHost = parsed.relayHost;
+        if (parsed.shortcutName) s.shortcutName = parsed.shortcutName;
+      }
+    } catch {}
+    if (!s.code && autoCfg.code) s.code = autoCfg.code;
+    if (!s.relayHost && (autoCfg.relay || autoCfg.lanIP)) s.relayHost = autoCfg.relay || autoCfg.lanIP;
+    return s;
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const viewSetup = $("view-setup");
+  const viewApp = $("view-app");
+  const btnModeSwitch = $("btnModeSwitch");
+  const setupCodeInput = $("setupCodeInput");
+  const setupHostBadge = $("setupHostBadge");
+  const codeInput = $("codeInput");
+  const relayHostInput = $("relayHostInput");
+  const shortcutNameInput = $("shortcutNameInput");
+  const chkOnDemand = $("chkOnDemand");
+  const homeWifiInput = $("homeWifiInput");
+  const appLabelInput = $("appLabelInput");
+  const hueSlider = $("hueSlider");
+  const hueVal = $("hueVal");
+  const iconCanvas = $("iconCanvas");
+  const consoleLog = $("consoleLog");
+  const statusDot = $("statusDot");
+  const statusText = $("statusText");
+  const ipChip = $("ipChip");
+
+  let showingSetup = !isStandalone;
+
+  function renderMode() {
+    viewSetup.classList.toggle("hidden", !showingSetup);
+    viewApp.classList.toggle("hidden", showingSetup);
+    btnModeSwitch.textContent = showingSetup ? "Tunnel" : "Setup / Icon";
+    $("headerSub").textContent = showingSetup ? "1-MINUTE IPHONE SETUP" : "CLOUD RELAY • AUTO-DNS PRESERVED";
+    if (showingSetup) drawIcon();
+  }
+
+  btnModeSwitch.addEventListener("click", () => { showingSetup = !showingSetup; renderMode(); });
+  $("btnGoToApp").addEventListener("click", () => { showingSetup = false; renderMode(); });
+  $("btnOpenShortcuts").addEventListener("click", () => { window.location.href = "shortcuts://create-shortcut"; });
+  $("btnToggleLog").addEventListener("click", () => {
+    const lc = $("logCard");
+    lc.classList.toggle("hidden");
+    $("btnToggleLog").textContent = lc.classList.contains("hidden") ? "Live Tunnel ▾" : "Live Tunnel ▴";
+  });
+
+  function logLine(msg, cls = "") {
+    const t = new Date().toTimeString().slice(0, 8);
+    const div = document.createElement("div");
+    const tsSpan = document.createElement("span");
+    tsSpan.className = "ts";
+    tsSpan.textContent = t + " ";
+    const bodySpan = document.createElement("span");
+    if (cls) bodySpan.className = cls;
+    bodySpan.textContent = msg;
+    div.appendChild(tsSpan);
+    div.appendChild(bodySpan);
+    consoleLog.appendChild(div);
+    consoleLog.scrollTop = consoleLog.scrollHeight;
+  }
+  function setStatus(msg, isErr = false) {
+    statusText.textContent = msg;
+    statusText.style.color = isErr ? "var(--error)" : "var(--text-primary)";
+    statusDot.className = isErr ? "dot err" : "dot";
+  }
+
+  setupCodeInput.value = state.code;
+  codeInput.value = state.code;
+  relayHostInput.value = state.relayHost;
+  shortcutNameInput.value = state.shortcutName;
+  chkOnDemand.checked = !!state.onDemand;
+  homeWifiInput.value = state.homeWifi;
+  appLabelInput.value = state.appLabel;
+  hueSlider.value = state.iconHue || 0;
+  hueVal.textContent = state.iconHue || 0;
+  if (state.iconCustomDataUrl) $("btnClearPhoto").classList.remove("hidden");
+
+  function setSetupBadge(msg, kind = "") {
+    setupHostBadge.textContent = msg;
+    setupHostBadge.className = "host-badge" + (kind ? " " + kind : "");
+  }
+
+  async function lookupHomePCForSetup(code) {
+    const mySeq = ++lookupSeq;
+    resolvedHomeInfo = null;
+    if (code.length !== 6) {
+      setSetupBadge("Enter the 6-digit code shown on your Home PC Dromos VPN app.");
+      return null;
+    }
+    setSetupBadge(`Looking up Home PC [${code}]...`);
+    try {
+      const res = await resolveCodeToFingerprint(code);
+      if (mySeq !== lookupSeq) return null;
+      if (!res || !res.endpoint) {
+        setSetupBadge(`No online Home PC found for [${code}]. Make sure your Home PC is running Dromos VPN Host mode.`, "warn");
+        return null;
+      }
+      const hostOnly = res.endpoint.replace(/^https?:\/\//i, "").replace(/^wss?:\/\//i, "").split("/")[0].split(":")[0];
+      const baseUrl = `https://${hostOnly}`;
+      resolvedHomeBaseUrl = baseUrl;
+
+      let info = null;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5000);
+        const resp = await fetch(`${baseUrl}/ios/info`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (resp.ok) info = await resp.json();
+      } catch {}
+      if (mySeq !== lookupSeq) return null;
+
+      resolvedHomeInfo = info;
+      if (info) {
+        const detectedHost = (info.relay || info.lanIP || "").trim();
+        if (detectedHost && (!state.relayHost || /^\d{1,3}(\.\d{1,3}){3}$/.test(state.relayHost))) {
+          state.relayHost = detectedHost;
+          relayHostInput.value = detectedHost;
+          saveState();
+        }
+        const ready = !!(info.ikeDirectReady || info.ikeRelayReady);
+        if (ready && (state.relayHost || detectedHost)) {
+          setSetupBadge(`Home PC [${code}] Online & Ready (${state.relayHost || detectedHost})`, "ok");
+        } else if (!ready) {
+          setSetupBadge(`Home PC [${code}] found, but UDP 500/4500 is blocked on that PC. Check Live Tunnel on your Home PC (or set a Relay) before connecting.`, "warn");
+        } else {
+          setSetupBadge(`Home PC [${code}] Online. Set Server / Relay Address in Advanced if needed.`, "ok");
+        }
+      } else {
+        setSetupBadge(`Home PC [${code}] Online (${hostOnly}). Update Home PC to v1.0.3 for auto-IP detection.`, "ok");
+      }
+      return { baseUrl, info, fingerprint: res.fingerprint };
+    } catch {
+      if (mySeq !== lookupSeq) return null;
+      setSetupBadge(`Could not reach Home PC [${code}]. Check internet and try again.`, "warn");
+      return null;
+    }
+  }
+
+  function syncCode(val, triggerLookup = true) {
+    const clean = (val || "").replace(/\D/g, "").slice(0, 6);
+    setupCodeInput.value = clean;
+    codeInput.value = clean;
+    state.code = clean;
+    saveState();
+    if (triggerLookup) {
+      if (clean.length === 6) lookupHomePCForSetup(clean);
+      else setSetupBadge("Enter the 6-digit code shown on your Home PC Dromos VPN app.");
+    }
+  }
+
+  setupCodeInput.addEventListener("input", () => syncCode(setupCodeInput.value, true));
+  codeInput.addEventListener("input", () => syncCode(codeInput.value, false));
+  relayHostInput.addEventListener("input", () => { state.relayHost = relayHostInput.value.trim(); saveState(); });
+  shortcutNameInput.addEventListener("input", () => { state.shortcutName = shortcutNameInput.value.trim() || "Dromos VPN"; saveState(); });
+  chkOnDemand.addEventListener("change", () => { state.onDemand = chkOnDemand.checked; saveState(); });
+  homeWifiInput.addEventListener("input", () => { state.homeWifi = homeWifiInput.value.trim(); saveState(); });
+  appLabelInput.addEventListener("input", () => { state.appLabel = appLabelInput.value.trim() || "Dromos VPN"; saveState(); });
+
+  $("btnSetupPaste").addEventListener("click", async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      const digits = (txt || "").replace(/\D/g, "").slice(0, 6);
+      if (digits) syncCode(digits, true);
+    } catch { setupCodeInput.focus(); }
+  });
+  $("btnPaste").addEventListener("click", async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      const digits = (txt || "").replace(/\D/g, "").slice(0, 6);
+      if (digits) syncCode(digits, false);
+    } catch { codeInput.focus(); }
+  });
+  $("btnClearLog").addEventListener("click", () => { consoleLog.innerHTML = ""; });
+
+  // Icon Studio using the real official logo.png
+  officialLogo.onload = () => { logoLoaded = true; drawIcon(); };
+  officialLogo.src = "assets/logo.png";
+
+  function buildPresetGrid() {
+    const grid = $("presetGrid");
+    grid.innerHTML = "";
+    ICON_PRESETS.forEach(p => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "preset-btn" + (state.iconPreset === p.id && !state.iconCustomDataUrl ? " active" : "");
+      btn.innerHTML = `<div class="swatch" style="background:${p.swatch};"></div>${p.name}`;
+      btn.addEventListener("click", () => {
+        state.iconPreset = p.id;
+        state.iconHue = p.hue;
+        state.iconCustomDataUrl = "";
+        hueSlider.value = p.hue;
+        hueVal.textContent = p.hue;
+        $("btnClearPhoto").classList.add("hidden");
+        saveState();
+        buildPresetGrid();
+        drawIcon();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  hueSlider.addEventListener("input", () => {
+    state.iconHue = parseInt(hueSlider.value, 10) || 0;
+    state.iconPreset = "hue";
+    state.iconCustomDataUrl = "";
+    hueVal.textContent = state.iconHue;
+    $("btnClearPhoto").classList.add("hidden");
+    saveState();
+    buildPresetGrid();
+    drawIcon();
+  });
+
+  $("iconFileInput").addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const tmp = document.createElement("canvas");
+        tmp.width = 180; tmp.height = 180;
+        const c = tmp.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 180, 180);
+        state.iconCustomDataUrl = tmp.toDataURL("image/png");
+        $("btnClearPhoto").classList.remove("hidden");
+        saveState();
+        buildPresetGrid();
+        drawIcon();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("btnClearPhoto").addEventListener("click", () => {
+    state.iconCustomDataUrl = "";
+    state.iconPreset = "original";
+    state.iconHue = 0;
+    hueSlider.value = 0; hueVal.textContent = 0;
+    $("btnClearPhoto").classList.add("hidden");
+    saveState();
+    buildPresetGrid();
+    drawIcon();
+  });
+
+  function drawIcon() {
+    const ctx = iconCanvas.getContext("2d");
+    const w = 180, h = 180;
+    ctx.save();
+    ctx.filter = "none";
+    ctx.fillStyle = "#06060B";
+    ctx.fillRect(0, 0, w, h);
+
+    if (state.iconCustomDataUrl) {
+      const img = new Image();
+      img.onload = () => { ctx.filter = "none"; ctx.drawImage(img, 0, 0, w, h); };
+      img.src = state.iconCustomDataUrl;
+      ctx.restore();
+      return;
+    }
+
+    if (logoLoaded) {
+      // Crop slightly inside logo.png's outer transparent shadow margin so the iOS icon is full-bleed
+      const pad = Math.round(officialLogo.width * 0.085);
+      const sw = officialLogo.width - pad * 2;
+      const sh = officialLogo.height - pad * 2;
+      if (state.iconPreset === "hue") {
+        ctx.filter = `hue-rotate(${state.iconHue}deg) saturate(1.15)`;
+      } else {
+        const preset = ICON_PRESETS.find(p => p.id === state.iconPreset) || ICON_PRESETS[0];
+        ctx.filter = preset.filter || "none";
+      }
+      ctx.drawImage(officialLogo, pad, pad, sw, sh, 0, 0, w, h);
+    }
+    ctx.restore();
+  }
+
+  function getIconBase64PNG() {
+    drawIcon();
+    const dataUrl = state.iconCustomDataUrl || iconCanvas.toDataURL("image/png");
+    return dataUrl.replace(/^data:image\/png;base64,/, "");
+  }
+
+  // Crypto / HVPN5
+  async function sha256Bytes(str) {
+    return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)));
+  }
+  function bytesToHex(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  function decodeBase64URL(str) {
+    let s = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function decryptHVPN5(code, line) {
+    const idx = line.indexOf("HVPN5:");
+    if (idx < 0) return null;
+    const tok = line.slice(idx + 6).trim().split(/[\s"']/)[0];
+    try {
+      const raw = decodeBase64URL(tok);
+      if (raw.length <= 28) return null;
+      const keyBytes = await sha256Bytes("HomeVPN-Phase5-Rendezvous-Key-v1:" + code);
+      const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12));
+      const plain = new TextDecoder().decode(plainBuf);
+      const bar = plain.indexOf("|");
+      if (bar < 0) return null;
+      const ts = parseInt(plain.slice(0, bar), 10) || 0;
+      const parts = plain.slice(bar + 1).trim().split(";").map(s => s.trim()).filter(s => s.includes("#"));
+      const wss = parts.find(p => p.toLowerCase().includes(".trycloudflare.com")) || parts[0];
+      if (!wss) return null;
+      const hashIdx = wss.indexOf("#");
+      return { ts, endpoint: wss.slice(0, hashIdx), fingerprint: wss.slice(hashIdx + 1).toLowerCase() };
+    } catch { return null; }
+  }
+  async function resolveCodeToFingerprint(code) {
+    const topicBytes = await sha256Bytes("HomeVPN-Phase5-Rendezvous-Topic-v1:" + code);
+    const topic = "hvpn5_" + bytesToHex(topicBytes.slice(0, 12));
+    logLine(`[CodeRelay] Looking up Home PC [${code}]...`);
+    const pollOnce = async () => {
+      const results = await Promise.all(NTFY_RELAYS.map(async base => {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 4500);
+          const resp = await fetch(`${base}/${topic}/raw?poll=1&since=12h`, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!resp.ok) return null;
+          const text = await resp.text();
+          let best = null;
+          for (const line of text.split(/\r?\n/)) {
+            const dec = await decryptHVPN5(code, line);
+            if (dec && (!best || dec.ts >= best.ts)) best = dec;
+          }
+          return best;
+        } catch { return null; }
+      }));
+      return results.filter(Boolean).sort((a, b) => b.ts - a.ts)[0] || null;
+    };
+    let found = await pollOnce();
+    if (found) return found;
+    await Promise.all(NTFY_RELAYS.map(b => fetch(`${b}/${topic}_req`, { method: "POST", body: "REQ" }).catch(() => {})));
+    await new Promise(r => setTimeout(r, 1400));
+    return await pollOnce();
+  }
+  async function sendRelayKnock(relayHost, code, fingerprint) {
+    const codeHash = bytesToHex(await sha256Bytes("dromos-ike-code:" + code));
+    const authKeyBytes = await sha256Bytes("dromos-ike-auth:" + fingerprint.toLowerCase());
+    const ts = Math.floor(Date.now() / 1000);
+    const hmacKey = await crypto.subtle.importKey("raw", authKeyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sigBuf = await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(`${codeHash}:${ts}`));
+    const hmacHex = bytesToHex(new Uint8Array(sigBuf));
+    const url = relayHost.startsWith("http") ? `${relayHost.replace(/\/$/, "")}/knock` : `https://${relayHost}/knock`;
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codeHash, ts, hmac: hmacHex })
+    });
+    if (!resp.ok) throw new Error(`Relay knock failed (${resp.status})`);
+  }
+
+  $("btnConnect").addEventListener("click", async () => {
+    const code = (state.code || "").trim();
+    if (code.length !== 6) { setStatus("Enter your Home PC's 6-digit code.", true); codeInput.focus(); return; }
+    const host = (state.relayHost || "").trim();
+    const isDirectIP = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+
+    $("btnConnect").disabled = true;
+    try {
+      if (host && !isDirectIP) {
+        setStatus(`Authorizing Home PC [${code}]...`);
+        const res = await resolveCodeToFingerprint(code);
+        if (!res) throw new Error(`No online Home PC found for [${code}].`);
+        await sendRelayKnock(host, code, res.fingerprint);
+        logLine("[Relay] Authorized! Triggering native iOS IKEv2 VPN...", "ok");
+      } else {
+        logLine(`[Direct] Triggering native iOS IKEv2 VPN (${host || "local"})...`, "ok");
+      }
+      setStatus("Toggling Dromos VPN...");
+      window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(state.shortcutName || "Dromos VPN")}`;
+    } catch (e) {
+      setStatus(e.message || "Connection failed.", true);
+      logLine(`[Error] ${e.message || e}`, "err");
+    } finally {
+      $("btnConnect").disabled = false;
+    }
+  });
+
+  $("btnCheckIP").addEventListener("click", async () => {
+    logLine("[IP Check] Querying external public IPv4...");
+    for (const u of ["https://api.ipify.org", "https://icanhazip.com"]) {
+      try {
+        const r = await fetch(u);
+        if (r.ok) {
+          const ip = (await r.text()).trim();
+          if (ip) {
+            ipChip.textContent = ip; ipChip.classList.remove("hidden");
+            logLine(`[IP Check] Current Public Internet IP: ${ip}`, "ok");
+            return;
+          }
+        }
+      } catch {}
+    }
+    logLine("[IP Check] Could not reach IP verification service.", "err");
+  });
+
+  // .mobileconfig generation
+  function escXml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function randUUID() {
+    if (crypto.randomUUID) return crypto.randomUUID().toUpperCase();
+    return "XXXXXXXX-XXXX-4XXX-YXXX-XXXXXXXXXXXX".replace(/[XY]/g, c => {
+      const r = (Math.random() * 16) | 0;
+      return (c === "X" ? r : (r & 0x3) | 0x8).toString(16).toUpperCase();
+    });
+  }
+  function buildAppUrlWithBackupHash() {
+    const b64 = btoa(JSON.stringify({ code: state.code, relayHost: state.relayHost, shortcutName: state.shortcutName }))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return `${PERMANENT_APP_URL}#cfg=${b64}`;
+  }
+  function buildWebClipPayloadXml(iconB64) {
+    const label = escXml(state.appLabel || "Dromos VPN");
+    return `
+        <dict>
+            <key>FullScreen</key><true/>
+            <key>Icon</key><data>${iconB64}</data>
+            <key>IgnoreManifestScope</key><true/>
+            <key>IsRemovable</key><true/>
+            <key>Label</key><string>${label}</string>
+            <key>PayloadDisplayName</key><string>${label} App Icon</string>
+            <key>PayloadIdentifier</key><string>com.dromos.vpn.webclip</string>
+            <key>PayloadType</key><string>com.apple.webClip.managed</string>
+            <key>PayloadUUID</key><string>${randUUID()}</string>
+            <key>PayloadVersion</key><integer>1</integer>
+            <key>Precomposed</key><true/>
+            <key>URL</key><string>${escXml(buildAppUrlWithBackupHash())}</string>
+        </dict>`;
+  }
+  function buildIKEv2PayloadXml(remoteHost) {
+    let onDemandBlock = `
+                <key>OnDemandEnabled</key><integer>0</integer>`;
+    if (state.onDemand) {
+      let rulesXml = "";
+      if (state.homeWifi) {
+        rulesXml += `
+                <dict>
+                    <key>Action</key><string>Disconnect</string>
+                    <key>InterfaceTypeMatch</key><string>WiFi</string>
+                    <key>SSIDMatch</key><array><string>${escXml(state.homeWifi)}</string></array>
+                </dict>`;
+      }
+      rulesXml += `
+                <dict><key>Action</key><string>Connect</string></dict>`;
+      onDemandBlock = `
+                <key>OnDemandEnabled</key><integer>1</integer>
+                <key>OnDemandRules</key><array>${rulesXml}</array>`;
+    }
+    return `
+        <dict>
+            <key>PayloadDisplayName</key><string>Dromos VPN</string>
+            <key>PayloadIdentifier</key><string>com.dromos.vpn.ikev2</string>
+            <key>PayloadType</key><string>com.apple.vpn.managed</string>
+            <key>PayloadUUID</key><string>${randUUID()}</string>
+            <key>PayloadVersion</key><integer>1</integer>
+            <key>UserDefinedName</key><string>Dromos VPN</string>
+            <key>VPNType</key><string>IKEv2</string>
+            <key>IKEv2</key>
+            <dict>
+                <key>RemoteAddress</key><string>${escXml(remoteHost)}</string>
+                <key>RemoteIdentifier</key><string>dromos.vpn</string>
+                <key>LocalIdentifier</key><string>iphone@dromos.vpn</string>
+                <key>AuthenticationMethod</key><string>SharedSecret</string>
+                <key>SharedSecret</key><string>${escXml(DEFAULT_PSK)}</string>
+                <key>AuthName</key><string>dromos</string>
+                <key>AuthPassword</key><string>dromos</string>
+                <key>ExtendedAuthEnabled</key><integer>0</integer>
+                <key>DisconnectOnIdle</key><integer>0</integer>
+                <key>EnableMobility</key><integer>1</integer>
+                <key>EnablePFS</key><integer>0</integer>
+                <key>DeadPeerDetectionRate</key><string>Medium</string>
+                <key>IKESecurityAssociationParameters</key>
+                <dict>
+                    <key>EncryptionAlgorithm</key><string>AES-256-GCM</string>
+                    <key>IntegrityAlgorithm</key><string>SHA2-256</string>
+                    <key>DiffieHellmanGroup</key><integer>19</integer>
+                    <key>LifeTimeInMinutes</key><integer>1440</integer>
+                </dict>
+                <key>ChildSecurityAssociationParameters</key>
+                <dict>
+                    <key>EncryptionAlgorithm</key><string>AES-256-GCM</string>
+                    <key>IntegrityAlgorithm</key><string>SHA2-256</string>
+                    <key>DiffieHellmanGroup</key><integer>19</integer>
+                    <key>LifeTimeInMinutes</key><integer>1440</integer>
+                </dict>${onDemandBlock}
+            </dict>
+        </dict>`;
+  }
+  function downloadMobileConfig(xml, filename) {
+    const profilePostUrl = resolvedHomeBaseUrl ? `${resolvedHomeBaseUrl.replace(/\/$/, "")}/ios/profile` : "";
+    if (profilePostUrl) {
+      const form = document.createElement("form");
+      form.method = "POST"; form.action = profilePostUrl;
+      const f1 = document.createElement("input"); f1.type = "hidden"; f1.name = "xml"; f1.value = xml;
+      const f2 = document.createElement("input"); f2.type = "hidden"; f2.name = "filename"; f2.value = filename;
+      form.appendChild(f1); form.appendChild(f2);
+      document.body.appendChild(form);
+      form.submit();
+      setTimeout(() => form.remove(), 1500);
+      return;
+    }
+    const blob = new Blob([xml], { type: "application/x-apple-aspen-config" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 2500);
+  }
+
+  $("btnInstallProfile").addEventListener("click", async () => {
+    const code = (state.code || "").trim();
+    if (code.length !== 6) {
+      setSetupBadge("Enter your Home PC's 6-digit code first!", "warn");
+      setupCodeInput.focus();
+      return;
+    }
+    $("btnInstallProfile").disabled = true;
+    try {
+      if (!resolvedHomeBaseUrl || !state.relayHost) {
+        await lookupHomePCForSetup(code);
+      }
+      const host = (state.relayHost || "").trim();
+      if (!host) {
+        alert("Could not auto-detect your Home PC address. Make sure your Home PC is updated to v1.0.3 and running Host mode, or enter the Server / Relay Address under Customize & Advanced.");
+        return;
+      }
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PayloadContent</key>
+    <array>${buildWebClipPayloadXml(getIconBase64PNG())}${buildIKEv2PayloadXml(host)}
+    </array>
+    <key>PayloadDisplayName</key><string>Dromos VPN</string>
+    <key>PayloadIdentifier</key><string>com.dromos.vpn.profile</string>
+    <key>PayloadRemovalDisallowed</key><false/>
+    <key>PayloadType</key><string>Configuration</string>
+    <key>PayloadUUID</key><string>${randUUID()}</string>
+    <key>PayloadVersion</key><integer>1</integer>
+</dict>
+</plist>`;
+      downloadMobileConfig(xml, "DromosVPN.mobileconfig");
+    } finally {
+      $("btnInstallProfile").disabled = false;
+    }
+  });
+
+  $("btnUpdateIconOnly").addEventListener("click", async () => {
+    if (!resolvedHomeBaseUrl && (state.code || "").length === 6) {
+      await lookupHomePCForSetup(state.code);
+    }
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PayloadContent</key>
+    <array>${buildWebClipPayloadXml(getIconBase64PNG())}
+    </array>
+    <key>PayloadDisplayName</key><string>Dromos VPN Icon</string>
+    <key>PayloadIdentifier</key><string>com.dromos.vpn.webclip.profile</string>
+    <key>PayloadType</key><string>Configuration</string>
+    <key>PayloadUUID</key><string>${randUUID()}</string>
+    <key>PayloadVersion</key><integer>1</integer>
+</dict>
+</plist>`;
+    downloadMobileConfig(xml, "DromosVPN_Icon.mobileconfig");
+  });
+
+  buildPresetGrid();
+  renderMode();
+  if (state.code.length === 6 && showingSetup) {
+    lookupHomePCForSetup(state.code);
+  }
+  logLine("[Dromos VPN Ready] Static 6-Digit Code + Native IKEv2 MOBIKE active.");
+})();
+</script>
+</body>
+</html>

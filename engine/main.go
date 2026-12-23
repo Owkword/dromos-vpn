@@ -16,6 +16,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"flag"
@@ -322,15 +323,54 @@ func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, activeCode, ios
 	})
 
 	mux.HandleFunc("/ios", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/ios/", http.StatusMovedPermanently)
+	})
+
+	mux.HandleFunc("/ios/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/ios/" {
+			http.NotFound(w, r)
+			return
+		}
 		lanIP := getLocalLANIP()
 		if lanIP == "127.0.0.1" {
 			lanIP = ""
 		}
-		autoScript := fmt.Sprintf(`<script>window.DROMOS_AUTO={code:%q,relay:%q,lanIP:%q};</script>`, activeCode, iosRelay, lanIP)
+		autoScript := fmt.Sprintf(`<script>window.DROMOS_AUTO={code:%q,relay:%q,lanIP:%q,ikeDirectReady:%t,ikeRelayReady:%t};</script>`,
+			activeCode, iosRelay, lanIP, isIKEDirectReady(), ikeRelayReady.Load())
 		page := strings.Replace(string(embeddedIOSAppHTML), "<!--DROMOS_AUTO_CONFIG-->", autoScript, 1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(page))
+	})
+
+	mux.HandleFunc("/ios/info", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.Header().Set("Cache-Control", "no-store")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		lanIP := getLocalLANIP()
+		if lanIP == "127.0.0.1" {
+			lanIP = ""
+		}
+		resp := struct {
+			Code           string `json:"code"`
+			LANIP          string `json:"lanIP"`
+			Relay          string `json:"relay"`
+			IKEDirectReady bool   `json:"ikeDirectReady"`
+			IKERelayReady  bool   `json:"ikeRelayReady"`
+		}{
+			Code:           activeCode,
+			LANIP:          lanIP,
+			Relay:          iosRelay,
+			IKEDirectReady: isIKEDirectReady(),
+			IKERelayReady:  ikeRelayReady.Load(),
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(resp)
 	})
 
 	mux.HandleFunc("/ios/assets/", func(w http.ResponseWriter, r *http.Request) {
@@ -349,6 +389,7 @@ func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, activeCode, ios
 		} else if strings.HasSuffix(name, ".ttf") {
 			w.Header().Set("Content-Type", "font/ttf")
 		}
+		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		_, _ = w.Write(data)
 	})

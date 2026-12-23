@@ -14,6 +14,9 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"os/exec"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -70,7 +73,63 @@ var (
 	relayMagicReg = [8]byte{'D', 'R', 'O', 'M', 'R', 'E', 'G', '1'}
 	relayMagicPkt = [8]byte{'D', 'R', 'O', 'M', 'P', 'K', 'T', '1'}
 	relayMagicEsp = [8]byte{'D', 'R', 'O', 'M', 'E', 'S', 'P', '1'}
+
+	ikeDirect500Ready  atomic.Bool
+	ikeDirect4500Ready atomic.Bool
+	ikeRelayReady      atomic.Bool
 )
+
+func isIKEDirectReady() bool {
+	return ikeDirect500Ready.Load() && ikeDirect4500Ready.Load()
+}
+
+func diagnoseBusyUDPPort(port int) string {
+	if runtime.GOOS != "windows" {
+		return ""
+	}
+	out, err := exec.Command("netstat", "-ano", "-p", "UDP").Output()
+	if err != nil {
+		return ""
+	}
+	needle := ":" + strconv.Itoa(port)
+	seen := make(map[string]bool)
+	var owners []string
+	for _, line := range strings.Split(string(out), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 4 {
+			continue
+		}
+		local := fields[1]
+		if !strings.HasSuffix(local, needle) {
+			continue
+		}
+		pid := fields[len(fields)-1]
+		if pid == "" || pid == "0" || seen[pid] {
+			continue
+		}
+		seen[pid] = true
+		desc := "PID " + pid
+		if tlOut, err := exec.Command("tasklist", "/FI", "PID eq "+pid, "/SVC", "/FO", "CSV", "/NH").Output(); err == nil {
+			txt := strings.TrimSpace(string(tlOut))
+			if txt != "" && !strings.HasPrefix(txt, "INFO:") {
+				firstLine := strings.Split(txt, "\n")[0]
+				parts := strings.Split(strings.TrimSpace(firstLine), "\",\"")
+				if len(parts) >= 3 {
+					img := strings.Trim(parts[0], "\"")
+					svcs := strings.Trim(parts[2], "\"")
+					desc = fmt.Sprintf("PID %s (%s | Services: %s)", pid, img, svcs)
+				} else {
+					desc = fmt.Sprintf("PID %s (%s)", pid, strings.TrimSpace(firstLine))
+				}
+			}
+		}
+		owners = append(owners, desc)
+	}
+	if len(owners) == 0 {
+		return ""
+	}
+	return " [Held by: " + strings.Join(owners, "; ") + "]"
+}
 
 type ikePayload struct {
 	pType byte
@@ -136,6 +195,10 @@ type ikeResponder struct {
 }
 
 func startIKEv2Server(ctx context.Context, code, fingerprint, relayHostPort string, nat *hostNATEngine, ikeHolder *activeSessionHolder) {
+	ikeDirect500Ready.Store(false)
+	ikeDirect4500Ready.Store(false)
+	ikeRelayReady.Store(false)
+
 	r := &ikeResponder{
 		ctx:      ctx,
 		psk:      []byte(dromosDefaultIKEPSK),
@@ -151,24 +214,30 @@ func startIKEv2Server(ctx context.Context, code, fingerprint, relayHostPort stri
 	// Direct local UDP 500 & 4500 listeners (for LAN testing or UPnP/port-forwarded hosts)
 	if c500, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 500}); err == nil {
 		r.direct500 = c500
+		ikeDirect500Ready.Store(true)
 		go func() {
 			<-ctx.Done()
+			ikeDirect500Ready.Store(false)
 			_ = c500.Close()
 		}()
 		go r.serveDirectUDP(500, c500)
 	} else {
-		log.Printf("[iOS/IKEv2] Notice: local UDP 500 busy (%v) - run 'net stop IKEEXT' for direct LAN test, or use blind UDP-4500 relay.", err)
+		owner := diagnoseBusyUDPPort(500)
+		log.Printf("[iOS/IKEv2] Notice: local UDP 500 busy%s (%v) - stop that service/app for direct LAN test, or use blind UDP-4500 relay.", owner, err)
 	}
 	if c4500, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 4500}); err == nil {
 		r.direct4500 = c4500
+		ikeDirect4500Ready.Store(true)
 		go func() {
 			<-ctx.Done()
+			ikeDirect4500Ready.Store(false)
 			_ = c4500.Close()
 		}()
 		go r.serveDirectUDP(4500, c4500)
 		log.Printf("[iOS/IKEv2] Native IKEv2/ESP responder active on UDP 500/4500 (virtual client 10.7.0.3)")
 	} else {
-		log.Printf("[iOS/IKEv2] Notice: local UDP 4500 busy (%v) - run 'net stop IKEEXT' for direct LAN test, or use blind UDP-4500 relay.", err)
+		owner := diagnoseBusyUDPPort(4500)
+		log.Printf("[iOS/IKEv2] Notice: local UDP 4500 busy%s (%v) - stop that service/app for direct LAN test, or use blind UDP-4500 relay.", owner, err)
 	}
 
 	// Optional outbound registration to stateless blind UDP-4500 relay (works behind CGNAT/Double-NAT)
@@ -222,6 +291,7 @@ func (r *ikeResponder) runRelayBridge(code, fingerprint, relayHostPort string) {
 
 		log.Printf("[iOS/IKEv2] Registering Home PC [%s] with blind UDP-4500 relay at %s...", code, relayHostPort)
 		_, _ = conn.WriteToUDP(regPkt, raddr)
+		ikeRelayReady.Store(true)
 
 		stopHb := make(chan struct{})
 		go func() {
@@ -255,6 +325,7 @@ func (r *ikeResponder) runRelayBridge(code, fingerprint, relayHostPort string) {
 			}
 		}
 		close(stopHb)
+		ikeRelayReady.Store(false)
 		_ = conn.Close()
 		sleepWithContext(r.ctx, 2*time.Second)
 	}
