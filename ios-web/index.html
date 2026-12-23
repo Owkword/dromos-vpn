@@ -1726,6 +1726,7 @@
     relayHost: autoCfg.relay || autoCfg.lanIP || "",
     lastHomeBaseUrl: "",
     lastConnected: false,
+    setupCompleted: false,
     shortcutName: "Dromos VPN",
     onDemand: false,
     homeWifi: "",
@@ -2114,6 +2115,22 @@
     renderConnectState();
   }
 
+  function syncSetupSectionOrder() {
+    const done = !!(state.setupCompleted || state.lastConnected || returnedFromShortcut);
+    document.body.classList.toggle("is-installed", done);
+    $("setupDivider").textContent = done ? "Reinstall Full VPN + App Profile" : "Customize App Color & Icon (Optional)";
+    $("iconStudioHint").textContent = done
+      ? "In-app colors update live automatically. Tap below only if you also want to update your iPhone Home Screen icon."
+      : "Colors update the entire app live. Pick a style, custom RGB, or upload a photo.";
+  }
+
+  function markSetupCompleted() {
+    if (!state.setupCompleted) {
+      state.setupCompleted = true;
+      saveState();
+    }
+    syncSetupSectionOrder();
+  }
   function fmtUptime(sec) {
     const s = Math.max(0, Math.floor(sec));
     const hh = String(Math.floor(s / 3600)).padStart(2, "0");
@@ -2207,6 +2224,7 @@
         tunnelConnected = info.ikeConnected;
         tunnelConnectedSince = info.ikeConnectedSince || (tunnelConnected ? (tunnelConnectedSince || Math.floor(Date.now() / 1000)) : 0);
         state.lastConnected = tunnelConnected;
+        if (tunnelConnected) markSetupCompleted();
         saveState();
         if (tunnelBusyText && (wasConnected !== tunnelConnected || tunnelConnected)) {
           tunnelBusyText = "";
@@ -2289,6 +2307,7 @@
   tabClient.addEventListener("click", () => { if (showingSetup) { showingSetup = false; renderMode(true); } });
 
   $("btnInstallShortcut").addEventListener("click", () => {
+    markSetupCompleted();
     window.location.href = OFFICIAL_ICLOUD_SHORTCUT_URL || "shortcuts://create-shortcut";
   });
 
@@ -2335,11 +2354,8 @@
   homeWifiInput.value = state.homeWifi;
   appLabelInput.value = state.appLabel;
   if (state.iconCustomDataUrl) $("btnClearPhoto").classList.remove("hidden");
-  if (isStandalone) {
-    document.body.classList.add("is-installed");
-    $("setupDivider").textContent = "Reinstall Full VPN + App Profile";
-    $("iconStudioHint").textContent = "In-app colors update live automatically. Tap below only if you also want to update your iPhone Home Screen icon.";
-  }
+  if (returnedFromShortcut || state.lastConnected) state.setupCompleted = true;
+  syncSetupSectionOrder();
 
   function setSetupBadge(msg, kind = "") {
     setupHostBadge.textContent = msg;
