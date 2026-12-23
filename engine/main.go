@@ -261,7 +261,7 @@ func runServer(ctx context.Context, dev tun.Device, wsLocalAddr string, enableCl
 	log.Printf("HOME HOST READY - Outbound Cloud WebSocket Relay mode (local bridge %s)", wsLocalAddr)
 	log.Printf("NAT & Transparent DNS Engine active (TCP relay port %d + Full-Cone UDP/DNS/ICMP gateway)", nat.tcpProxyPort)
 
-	go startLocalWebSocketServer(ctx, wsLocalAddr, fingerprint, holder, nat)
+	go startLocalWebSocketServer(ctx, wsLocalAddr, activeCode, iosRelay, fingerprint, holder, nat)
 	go startIKEv2Server(ctx, activeCode, fingerprint, iosRelay, nat, ikeHolder)
 
 	if enableCloudBridge {
@@ -305,7 +305,7 @@ func runServer(ctx context.Context, dev tun.Device, wsLocalAddr string, enableCl
 // OUTBOUND CLOUD RELAY (WebSocket RFC 6455 + cloudflared integration)
 // ============================================================================
 
-func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, fingerprint string, holder *activeSessionHolder, nat *hostNATEngine) {
+func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, activeCode, iosRelay, fingerprint string, holder *activeSessionHolder, nat *hostNATEngine) {
 	mux := http.NewServeMux()
 	vlessUUID, vlessUUIDStr := deriveVLESSUUID(fingerprint)
 	if vlessUUIDStr != "" {
@@ -319,9 +319,15 @@ func startLocalWebSocketServer(ctx context.Context, wsLocalAddr, fingerprint str
 	})
 
 	mux.HandleFunc("/ios", func(w http.ResponseWriter, r *http.Request) {
+		lanIP := getLocalLANIP()
+		if lanIP == "127.0.0.1" {
+			lanIP = ""
+		}
+		autoScript := fmt.Sprintf(`<script>window.DROMOS_AUTO={code:%q,relay:%q,lanIP:%q};</script>`, activeCode, iosRelay, lanIP)
+		page := strings.Replace(string(embeddedIOSAppHTML), "<!--DROMOS_AUTO_CONFIG-->", autoScript, 1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(embeddedIOSAppHTML)
+		_, _ = w.Write([]byte(page))
 	})
 
 	mux.HandleFunc("/ios/profile", func(w http.ResponseWriter, r *http.Request) {

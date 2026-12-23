@@ -156,6 +156,8 @@ func startIKEv2Server(ctx context.Context, code, fingerprint, relayHostPort stri
 			_ = c500.Close()
 		}()
 		go r.serveDirectUDP(500, c500)
+	} else {
+		log.Printf("[iOS/IKEv2] Notice: local UDP 500 busy (%v) - run 'net stop IKEEXT' for direct LAN test, or use blind UDP-4500 relay.", err)
 	}
 	if c4500, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 4500}); err == nil {
 		r.direct4500 = c4500
@@ -165,6 +167,8 @@ func startIKEv2Server(ctx context.Context, code, fingerprint, relayHostPort stri
 		}()
 		go r.serveDirectUDP(4500, c4500)
 		log.Printf("[iOS/IKEv2] Native IKEv2/ESP responder active on UDP 500/4500 (virtual client 10.7.0.3)")
+	} else {
+		log.Printf("[iOS/IKEv2] Notice: local UDP 4500 busy (%v) - run 'net stop IKEEXT' for direct LAN test, or use blind UDP-4500 relay.", err)
 	}
 
 	// Optional outbound registration to stateless blind UDP-4500 relay (works behind CGNAT/Double-NAT)
