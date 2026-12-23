@@ -12,25 +12,57 @@
 <title>Dromos VPN</title>
 <!--DROMOS_AUTO_CONFIG-->
 <style>
-  /* Exact DromosUI.Theme tokens from Windows DromosVPN.cs */
+  /* Dynamic Theme Engine — supports Default (Violet), Gold, Glass, and ANY user-picked RGB color */
   :root {
+    --ac-rgb: 124, 58, 237;
+    --mid-rgb: 139, 92, 246;
+    --soft-rgb: 167, 139, 250;
+    --core-rgb: 196, 181, 253;
+    --bright-rgb: 216, 180, 254;
+    --tube-rgb: 237, 233, 254;
+    --deep-rgb: 76, 29, 149;
+    --facet-rgb: 24, 15, 48;
+    --facet-hi-rgb: 32, 20, 66;
+
     --bg-deep: #06060B;
     --bg-track: #0B0B15;
-    --bg-card-top: #10101D;
-    --bg-card-bottom: #090913;
+    --bg-card-top: rgba(16, 16, 29, 0.94);
+    --bg-card-bottom: rgba(9, 9, 19, 0.96);
     --bg-field: #070710;
     --bg-log: #05050A;
     --pill-bg: #0A0A14;
     --telemetry-bg: #131326;
     --telemetry-hi: #211159;
 
-    --accent: #7C3AED;
-    --accent-mid: #8B5CF6;
-    --accent-core: #C4B5FD;
-    --accent-tube: #EDE9FE;
-    --accent-deep: #4C1D95;
-    --accent-bright: #D8B4FE;
-    --accent-soft: #A78BFA;
+    --seg-top: #27184A;
+    --seg-bot: #170E2E;
+    --mini-top: #161329;
+    --mini-bot: #0C0A18;
+    --sec-top: #10101F;
+    --sec-bot: #0A0A14;
+    --sec-act-top: #20114D;
+    --sec-act-bot: #120A2E;
+    --orb-mid: rgba(22, 12, 48, 0.95);
+    --orb-edge: #06050D;
+    --orb-act-mid: rgba(36, 16, 86, 0.96);
+    --orb-act-edge: #090517;
+    --orb-conn-mid: rgba(24, 12, 56, 0.96);
+    --orb-conn-edge: #070512;
+    --pill-idle-top: #27135E;
+    --pill-idle-bot: #130930;
+    --pill-act-top: #1E1148;
+    --pill-act-bot: #0F0826;
+    --hero-top: #1E1148;
+    --hero-bot: #100829;
+    --prism-recess: rgba(9, 7, 22, 0.92);
+
+    --accent: rgb(var(--ac-rgb));
+    --accent-mid: rgb(var(--mid-rgb));
+    --accent-core: rgb(var(--core-rgb));
+    --accent-tube: rgb(var(--tube-rgb));
+    --accent-deep: rgb(var(--deep-rgb));
+    --accent-bright: rgb(var(--bright-rgb));
+    --accent-soft: rgb(var(--soft-rgb));
     --accent-rim: #2D1F4D;
     --accent-dim-line: #1D1433;
 
@@ -69,15 +101,15 @@
     pointer-events: none;
   }
 
-  /* Breathing ambient violet aura overlay — 100% GPU composited (opacity only) */
+  /* Breathing ambient aura overlay — 100% GPU composited (opacity only) */
   #auraOverlay {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     background:
-      radial-gradient(ellipse 95% 55% at 35% 24%, rgba(124, 58, 237, 0.34) 0%, transparent 70%),
-      radial-gradient(ellipse 80% 50% at 80% 72%, rgba(139, 92, 246, 0.22) 0%, transparent 68%);
+      radial-gradient(ellipse 95% 55% at 35% 24%, rgba(var(--ac-rgb), 0.34) 0%, transparent 70%),
+      radial-gradient(ellipse 80% 50% at 80% 72%, rgba(var(--mid-rgb), 0.22) 0%, transparent 68%);
     opacity: 0.24;
     will-change: opacity;
     transform: translate3d(0, 0, 0);
@@ -114,25 +146,42 @@
     flex-direction: column;
   }
 
-  /* Minimal Windows Caption Bar positioned cleanly below Dynamic Island */
+  /* Minimal Windows Caption Bar with razor-sharp vector Retina icon (zero bitmap grain!) */
   .win-caption {
     display: flex;
     align-items: center;
     gap: 9px;
     padding: 4px 4px 4px;
   }
-  .win-caption img {
+  .caption-icon {
+    position: relative;
     width: 24px;
     height: 24px;
     border-radius: 6px;
-    object-fit: cover;
-    image-rendering: -webkit-optimize-contrast;
-    box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--bg-field);
+    border: 1px solid rgba(var(--bright-rgb), 0.48);
+    box-shadow: 0 0 10px rgba(var(--ac-rgb), 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
-  .win-caption span {
+  .caption-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .caption-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .win-caption > span:last-child {
     font-size: 15px;
     font-weight: 700;
-    color: #F2ECFF;
+    color: var(--text-primary);
     letter-spacing: 0.3px;
   }
 
@@ -146,7 +195,7 @@
     background: var(--bg-track);
     border: 1.2px solid var(--accent-rim);
     box-shadow:
-      0 0 10px rgba(124, 58, 237, 0.14),
+      0 0 10px rgba(var(--ac-rgb), 0.14),
       inset 0 1px 4px rgba(0, 0, 0, 0.72);
     overflow: hidden;
   }
@@ -157,12 +206,12 @@
     left: 4px;
     width: calc(50% - 4px);
     border-radius: 999px;
-    background: linear-gradient(180deg, #27184A 0%, #170E2E 100%);
-    border: 1.35px solid #EDE9FE;
+    background: linear-gradient(180deg, var(--seg-top) 0%, var(--seg-bot) 100%);
+    border: 1.35px solid var(--accent-tube);
     box-shadow:
-      0 0 3px rgba(237, 233, 254, 0.58),
-      0 0 9px rgba(139, 92, 246, 0.62),
-      0 0 15px rgba(124, 58, 237, 0.36),
+      0 0 3px rgba(var(--tube-rgb), 0.58),
+      0 0 9px rgba(var(--mid-rgb), 0.62),
+      0 0 15px rgba(var(--ac-rgb), 0.36),
       inset 0 1px 0 rgba(255, 255, 255, 0.16);
     transform: translate3d(0%, 0, 0);
     will-change: transform;
@@ -195,7 +244,7 @@
     width: 15px;
     height: 15px;
     flex-shrink: 0;
-    color: #9A8CC2;
+    color: var(--text-muted);
     transition: color 0.22s ease;
   }
   .seg-btn.active { color: #FFFFFF; }
@@ -203,14 +252,14 @@
 
   /* Exact Windows PaintNeonCard — GPU-composited breathing glow overlay (zero box-shadow repaints!) */
   .neon-card {
-    background: linear-gradient(180deg, rgba(16, 16, 29, 0.94) 0%, rgba(9, 9, 19, 0.96) 100%);
+    background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card-bottom) 100%);
     border-radius: 13px;
     padding: 15px;
-    border: 1.3px solid rgba(167, 139, 250, 0.52);
+    border: 1.3px solid rgba(var(--soft-rgb), 0.52);
     box-shadow:
-      0 0 6px rgba(139, 92, 246, 0.24),
-      0 0 14px rgba(124, 58, 237, 0.14),
-      inset 0 1px 0 rgba(237, 233, 254, 0.08);
+      0 0 6px rgba(var(--mid-rgb), 0.24),
+      0 0 14px rgba(var(--ac-rgb), 0.14),
+      inset 0 1px 0 rgba(var(--tube-rgb), 0.08);
     position: relative;
     transition: border-color 0.3s ease;
   }
@@ -219,11 +268,11 @@
     position: absolute;
     inset: -1.5px;
     border-radius: 13.5px;
-    border: 1.4px solid #EDE9FE;
+    border: 1.4px solid var(--accent-tube);
     box-shadow:
-      0 0 4px rgba(237, 233, 254, 0.72),
-      0 0 14px rgba(139, 92, 246, 0.75),
-      0 0 26px rgba(124, 58, 237, 0.45);
+      0 0 4px rgba(var(--tube-rgb), 0.72),
+      0 0 14px rgba(var(--mid-rgb), 0.75),
+      0 0 26px rgba(var(--ac-rgb), 0.45);
     pointer-events: none;
     opacity: 0.16;
     will-change: opacity;
@@ -260,22 +309,22 @@
     border-radius: 10px;
     padding: 6px 8px 6px 12px;
     box-shadow:
-      0 0 6px rgba(124, 58, 237, 0.16),
+      0 0 6px rgba(var(--ac-rgb), 0.16),
       inset 0 2px 8px rgba(0, 0, 0, 0.72);
     transition: border-color 0.22s ease, box-shadow 0.22s ease;
   }
   body.state-active .code-well {
-    border-color: #C4B5FD;
+    border-color: var(--accent-core);
     box-shadow:
-      0 0 3px rgba(237, 233, 254, 0.32),
-      0 0 10px rgba(124, 58, 237, 0.38),
+      0 0 3px rgba(var(--tube-rgb), 0.32),
+      0 0 10px rgba(var(--ac-rgb), 0.38),
       inset 0 2px 8px rgba(0, 0, 0, 0.72);
   }
   .code-well:focus-within {
     border-color: var(--accent-tube);
     box-shadow:
-      0 0 4px rgba(237, 233, 254, 0.70),
-      0 0 14px rgba(139, 92, 246, 0.58),
+      0 0 4px rgba(var(--tube-rgb), 0.70),
+      0 0 14px rgba(var(--mid-rgb), 0.58),
       inset 0 2px 8px rgba(0, 0, 0, 0.72);
   }
   .code-input {
@@ -283,7 +332,7 @@
     background: transparent;
     border: 0;
     outline: none;
-    color: #F3EEFF;
+    color: var(--text-primary);
     font-family: inherit;
     font-size: 27px;
     font-weight: 600;
@@ -292,7 +341,7 @@
     width: 100%;
     min-width: 0;
   }
-  .code-input::placeholder { color: #3D3559; }
+  .code-input::placeholder { color: var(--text-muted); opacity: 0.55; }
 
   .code-subhint {
     font-size: 11.5px;
@@ -304,15 +353,15 @@
   /* Exact Windows MiniGoldButton (Copy / Paste / Clear) */
   .mini-btn {
     font-family: inherit;
-    background: linear-gradient(180deg, #161329 0%, #0C0A18 100%);
+    background: linear-gradient(180deg, var(--mini-top) 0%, var(--mini-bot) 100%);
     color: var(--accent-bright);
-    border: 1px solid rgba(167, 139, 250, 0.42);
+    border: 1px solid rgba(var(--soft-rgb), 0.42);
     border-radius: 7px;
     padding: 6px 11px;
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 0 6px rgba(124, 58, 237, 0.18);
+    box-shadow: 0 0 6px rgba(var(--ac-rgb), 0.18);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -324,7 +373,7 @@
   .mini-btn:active, .mini-btn.feedback {
     color: #FFFFFF;
     border-color: var(--accent-tube);
-    box-shadow: 0 0 10px rgba(139, 92, 246, 0.55);
+    box-shadow: 0 0 10px rgba(var(--mid-rgb), 0.55);
   }
   .mini-btn:active { transform: scale(0.96); }
 
@@ -354,14 +403,14 @@
     height: 62px;
   }
 
-  /* Precision outer obsidian-amethyst halo ring — ONLY animates GPU transform + opacity */
+  /* Precision outer halo ring — ONLY animates GPU transform + opacity */
   .orb-ring-host::before {
     content: "";
     position: absolute;
     inset: -12px;
     border-radius: 999px;
-    border: 1.25px solid rgba(167, 139, 250, 0.45);
-    box-shadow: 0 0 24px rgba(124, 58, 237, 0.32), inset 0 0 18px rgba(124, 58, 237, 0.22);
+    border: 1.25px solid rgba(var(--soft-rgb), 0.45);
+    box-shadow: 0 0 24px rgba(var(--ac-rgb), 0.32), inset 0 0 18px rgba(var(--ac-rgb), 0.22);
     pointer-events: none;
     will-change: transform, opacity;
     transform: translate3d(0, 0, 0);
@@ -369,11 +418,11 @@
     animation: orbRingIdle 3.7s ease-in-out infinite;
   }
   body.state-active .orb-ring-host::before {
-    border-color: rgba(237, 233, 254, 0.68);
+    border-color: rgba(var(--tube-rgb), 0.68);
     animation: orbRingActive 2.3s ease-in-out infinite;
   }
   body.state-connecting .orb-ring-host::before {
-    border-color: rgba(237, 233, 254, 0.85);
+    border-color: rgba(var(--tube-rgb), 0.85);
     animation: orbRingRipple 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
   }
   body.log-open .orb-ring-host::before {
@@ -387,7 +436,7 @@
     position: absolute;
     inset: -3px;
     border-radius: 999px;
-    background: conic-gradient(from 0deg, transparent 0deg, transparent 225deg, rgba(124, 58, 237, 0.85) 295deg, #EDE9FE 345deg, transparent 360deg);
+    background: conic-gradient(from 0deg, transparent 0deg, transparent 225deg, rgba(var(--ac-rgb), 0.85) 295deg, var(--accent-tube) 345deg, transparent 360deg);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
     opacity: 0;
@@ -426,13 +475,13 @@
     padding: 0;
     gap: 0;
     overflow: hidden;
-    border: 1.55px solid rgba(196, 181, 253, 0.85);
+    border: 1.55px solid rgba(var(--core-rgb), 0.85);
     background:
-      radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.34) 0%, rgba(22, 12, 48, 0.95) 54%, #06050D 100%);
+      radial-gradient(circle at 50% 42%, rgba(var(--ac-rgb), 0.34) 0%, var(--orb-mid) 54%, var(--orb-edge) 100%);
     box-shadow:
-      0 0 20px rgba(124, 58, 237, 0.38),
-      inset 0 0 28px rgba(124, 58, 237, 0.28),
-      inset 0 1px 0 rgba(237, 233, 254, 0.18);
+      0 0 20px rgba(var(--ac-rgb), 0.38),
+      inset 0 0 28px rgba(var(--ac-rgb), 0.28),
+      inset 0 1px 0 rgba(var(--tube-rgb), 0.18);
     animation: none;
     transform: translate3d(0, 0, 0);
     transition: transform 0.12s ease, border-color 0.28s ease;
@@ -446,32 +495,32 @@
     inset: 0;
     z-index: 0;
     border-radius: 999px;
-    background: linear-gradient(180deg, #27135E 0%, #130930 100%);
+    background: linear-gradient(180deg, var(--pill-idle-top) 0%, var(--pill-idle-bot) 100%);
     opacity: 0;
     pointer-events: none;
     will-change: opacity;
     transition: opacity 0.30s ease;
   }
   body.state-active #btnConnect.vpn-orb::before {
-    background: linear-gradient(180deg, #1E1148 0%, #0F0826 100%);
+    background: linear-gradient(180deg, var(--pill-act-top) 0%, var(--pill-act-bot) 100%);
   }
   body.log-open #btnConnect.vpn-orb::before {
     opacity: 0.84;
   }
 
   body.state-active #btnConnect.vpn-orb {
-    border-color: #EDE9FE;
+    border-color: var(--accent-tube);
     background:
-      radial-gradient(circle at 50% 42%, rgba(139, 92, 246, 0.55) 0%, rgba(36, 16, 86, 0.96) 50%, #090517 100%);
+      radial-gradient(circle at 50% 42%, rgba(var(--mid-rgb), 0.55) 0%, var(--orb-act-mid) 50%, var(--orb-act-edge) 100%);
     box-shadow:
-      0 0 4px rgba(237, 233, 254, 0.80),
-      0 0 28px rgba(139, 92, 246, 0.78),
-      inset 0 0 40px rgba(139, 92, 246, 0.45);
+      0 0 4px rgba(var(--tube-rgb), 0.80),
+      0 0 28px rgba(var(--mid-rgb), 0.78),
+      inset 0 0 40px rgba(var(--mid-rgb), 0.45);
   }
   body.state-connecting #btnConnect.vpn-orb {
-    border-color: #EDE9FE;
+    border-color: var(--accent-tube);
     background:
-      radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.46) 0%, rgba(24, 12, 56, 0.96) 54%, #070512 100%);
+      radial-gradient(circle at 50% 42%, rgba(var(--ac-rgb), 0.46) 0%, var(--orb-conn-mid) 54%, var(--orb-conn-edge) 100%);
   }
 
   /* Cracked-obsidian crystal shard texture: wide 484x264 centered layer spanning BOTH the 244px circle AND full-width tic-tac pill! */
@@ -515,26 +564,20 @@
     transition: opacity 0.12s ease 0s, transform 0.20s cubic-bezier(0.4, 0, 1, 1) 0s;
   }
 
+  /* Sculpted 3D Logo Prism inside the main orb — matches real logo.png bevels (no white outline, no harsh dividing lines) */
   .orb-prism {
-    width: 124px;
-    height: 124px;
-    filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.80));
+    width: 128px;
+    height: 128px;
+    filter: drop-shadow(0 0 14px rgba(var(--mid-rgb), 0.72));
     flex-shrink: 0;
-  }
-  .prism-core-fill {
-    fill: rgba(124, 58, 237, 0.24);
-    transition: fill 0.28s ease;
-  }
-  body.state-active .prism-core-fill {
-    fill: rgba(167, 139, 250, 0.44);
   }
   .orb-title {
     font-size: 19px;
     font-weight: 700;
     letter-spacing: 1.9px;
     text-transform: uppercase;
-    color: #F6F4FF;
-    text-shadow: 0 0 12px rgba(139, 92, 246, 0.68);
+    color: var(--text-primary);
+    text-shadow: 0 0 12px rgba(var(--mid-rgb), 0.68);
     white-space: nowrap;
   }
   body.state-connecting .orb-title {
@@ -573,15 +616,15 @@
     width: 18px;
     height: 18px;
     flex-shrink: 0;
-    filter: drop-shadow(0 0 6px rgba(196, 181, 253, 0.72));
+    filter: drop-shadow(0 0 6px rgba(var(--core-rgb), 0.72));
   }
   .pill-title {
     font-size: 16px;
     font-weight: 700;
     letter-spacing: 0.9px;
     text-transform: uppercase;
-    color: #F6F4FF;
-    text-shadow: 0 0 10px rgba(139, 92, 246, 0.62);
+    color: var(--text-primary);
+    text-shadow: 0 0 10px rgba(var(--mid-rgb), 0.62);
     white-space: nowrap;
   }
   .pill-sub {
@@ -603,7 +646,7 @@
     border-radius: 11px;
     border: 1.55px solid var(--accent-tube);
     font-family: inherit;
-    background: linear-gradient(180deg, #1E1148 0%, #100829 100%);
+    background: linear-gradient(180deg, var(--hero-top) 0%, var(--hero-bot) 100%);
     color: #FFFFFF;
     cursor: pointer;
     display: flex;
@@ -612,15 +655,15 @@
     justify-content: center;
     gap: 3px;
     box-shadow:
-      0 0 3px rgba(237, 233, 254, 0.72),
-      0 0 10px rgba(139, 92, 246, 0.72),
-      0 0 22px rgba(124, 58, 237, 0.45),
+      0 0 3px rgba(var(--tube-rgb), 0.72),
+      0 0 10px rgba(var(--mid-rgb), 0.72),
+      0 0 22px rgba(var(--ac-rgb), 0.45),
       inset 0 1px 0 rgba(255, 255, 255, 0.20);
     transition: transform 0.12s ease, opacity 0.2s ease;
   }
   .btn-hero.primary-fill {
-    background: linear-gradient(180deg, #7C3AED 0%, #4C1D95 100%);
-    border-color: #D8B4FE;
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
+    border-color: var(--accent-bright);
   }
   .btn-hero:active { transform: translate3d(0, 0, 0) scale(0.982); }
   .btn-hero:disabled { opacity: 0.65; }
@@ -647,9 +690,9 @@
     padding: 11px 10px;
     border-radius: 10px;
     font-family: inherit;
-    background: linear-gradient(180deg, #10101F 0%, #0A0A14 100%);
+    background: linear-gradient(180deg, var(--sec-top) 0%, var(--sec-bot) 100%);
     color: var(--text-primary);
-    border: 1.25px solid rgba(167, 139, 250, 0.42);
+    border: 1.25px solid rgba(var(--soft-rgb), 0.42);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
@@ -658,16 +701,16 @@
     justify-content: center;
     gap: 7px;
     box-shadow:
-      0 0 6px rgba(124, 58, 237, 0.18),
-      inset 0 1px 0 rgba(237, 233, 254, 0.06);
+      0 0 6px rgba(var(--ac-rgb), 0.18),
+      inset 0 1px 0 rgba(var(--tube-rgb), 0.06);
     transition: transform 0.1s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
   }
   .btn-sec svg { width: 14px; height: 14px; color: var(--accent-bright); flex-shrink: 0; }
   .btn-sec:active {
     transform: scale(0.975);
-    background: linear-gradient(180deg, #20114D 0%, #120A2E 100%);
+    background: linear-gradient(180deg, var(--sec-act-top) 0%, var(--sec-act-bot) 100%);
     border-color: var(--accent-tube);
-    box-shadow: 0 0 12px rgba(139, 92, 246, 0.58);
+    box-shadow: 0 0 12px rgba(var(--mid-rgb), 0.58);
   }
 
   .row { display: flex; gap: 9px; align-items: center; }
@@ -680,19 +723,19 @@
     align-items: center;
     gap: 9px;
     background: var(--pill-bg);
-    border: 1.3px solid rgba(139, 92, 246, 0.42);
+    border: 1.3px solid rgba(var(--mid-rgb), 0.42);
     border-radius: 10px;
     padding: 10px 11px;
-    box-shadow: 0 0 6px rgba(124, 58, 237, 0.16);
+    box-shadow: 0 0 6px rgba(var(--ac-rgb), 0.16);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
   }
   body.state-active .status-pill {
-    border-color: #D8B4FE;
-    box-shadow: 0 0 3px rgba(237, 233, 254, 0.45), 0 0 10px rgba(124, 58, 237, 0.48);
+    border-color: var(--accent-bright);
+    box-shadow: 0 0 3px rgba(var(--tube-rgb), 0.45), 0 0 10px rgba(var(--ac-rgb), 0.48);
   }
   body.state-connecting .status-pill {
-    border-color: #C4B5FD;
-    box-shadow: 0 0 3px rgba(237, 233, 254, 0.42), 0 0 10px rgba(139, 92, 246, 0.50);
+    border-color: var(--accent-core);
+    box-shadow: 0 0 3px rgba(var(--tube-rgb), 0.42), 0 0 10px rgba(var(--mid-rgb), 0.50);
   }
   /* Sweeping bottom beam (100% GPU translate3d, zero left layout repaints) */
   .status-pill::after {
@@ -702,7 +745,7 @@
     bottom: 0;
     width: 45%;
     height: 2.4px;
-    background: linear-gradient(90deg, transparent 0%, #EDE9FE 50%, transparent 100%);
+    background: linear-gradient(90deg, transparent 0%, var(--accent-tube) 50%, transparent 100%);
     opacity: 0;
     pointer-events: none;
     will-change: transform, opacity;
@@ -733,7 +776,7 @@
     position: absolute;
     inset: -5px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(139, 92, 246, 0.65) 0%, rgba(124, 58, 237, 0) 72%);
+    background: radial-gradient(circle, rgba(var(--mid-rgb), 0.65) 0%, rgba(var(--ac-rgb), 0) 72%);
     will-change: transform, opacity;
     transform: translate3d(0, 0, 0);
     animation: gpuDotPulse 2.8s ease-in-out infinite;
@@ -776,9 +819,9 @@
     font-family: ui-monospace, "SF Mono", Consolas, monospace;
     font-size: 10.5px;
     font-weight: 600;
-    color: #E2D9FF;
+    color: var(--text-primary);
     background: var(--telemetry-bg);
-    border: 1px solid rgba(167, 139, 250, 0.42);
+    border: 1px solid rgba(var(--soft-rgb), 0.42);
     padding: 2px 7px;
     border-radius: 5px;
     white-space: nowrap;
@@ -786,8 +829,8 @@
   .telemetry-pill.hi {
     background: var(--telemetry-hi);
     color: #FFFFFF;
-    border-color: rgba(237, 233, 254, 0.65);
-    box-shadow: 0 0 8px rgba(124, 58, 237, 0.45);
+    border-color: rgba(var(--tube-rgb), 0.65);
+    box-shadow: 0 0 8px rgba(var(--ac-rgb), 0.45);
   }
 
   /* Smooth rotating chevron on Live Tunnel button */
@@ -826,12 +869,12 @@
     flex-direction: column;
     min-height: 224px;
     background: rgba(5, 5, 10, 0.96);
-    border: 1.35px solid #C4B5FD;
+    border: 1.35px solid var(--accent-core);
     border-radius: 11px;
     padding: 10px 12px;
     box-shadow:
-      0 0 2.5px rgba(237, 233, 254, 0.30),
-      0 0 10px rgba(124, 58, 237, 0.32);
+      0 0 2.5px rgba(var(--tube-rgb), 0.30),
+      0 0 10px rgba(var(--ac-rgb), 0.32);
     opacity: 0;
     transform: translate3d(0, 10px, 0);
     will-change: transform, opacity;
@@ -882,14 +925,14 @@
     border-radius: 8px;
     margin: 8px 0 13px;
     background: var(--bg-log);
-    border: 1px solid rgba(167, 139, 250, 0.35);
+    border: 1px solid rgba(var(--soft-rgb), 0.35);
     color: var(--text-secondary);
   }
   .host-badge.ok {
     border-color: var(--accent-core);
     color: var(--log-ok);
-    background: rgba(124, 58, 237, 0.16);
-    box-shadow: 0 0 8px rgba(124, 58, 237, 0.25);
+    background: rgba(var(--ac-rgb), 0.16);
+    box-shadow: 0 0 8px rgba(var(--ac-rgb), 0.25);
   }
   .host-badge.warn {
     border-color: rgba(255, 125, 168, 0.72);
@@ -903,7 +946,7 @@
     gap: 13px;
     margin-bottom: 10px;
     background: var(--bg-field);
-    border: 1px solid rgba(167, 139, 250, 0.35);
+    border: 1px solid rgba(var(--soft-rgb), 0.35);
     border-radius: 10px;
     padding: 11px;
   }
@@ -912,47 +955,135 @@
     height: 72px;
     border-radius: 16px;
     flex-shrink: 0;
-    box-shadow: 0 0 14px rgba(124, 58, 237, 0.42), 0 4px 14px rgba(0, 0, 0, 0.7);
-    border: 1px solid rgba(216, 180, 254, 0.45);
+    box-shadow: 0 0 14px rgba(var(--ac-rgb), 0.42), 0 4px 14px rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(var(--bright-rgb), 0.45);
   }
   .presets {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin-bottom: 13px;
+    gap: 7px;
+    margin-bottom: 10px;
   }
   .preset-btn {
     font-family: inherit;
-    border: 1px solid rgba(167, 139, 250, 0.30);
-    border-radius: 8px;
-    padding: 7px 3px;
+    border: 1px solid rgba(var(--soft-rgb), 0.30);
+    border-radius: 9px;
+    padding: 8px 4px;
     background: var(--bg-field);
     color: var(--text-secondary);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     text-align: center;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
   }
   .preset-btn.active {
     border-color: var(--accent-tube);
     color: #FFFFFF;
-    background: rgba(124, 58, 237, 0.30);
-    box-shadow: 0 0 10px rgba(139, 92, 246, 0.45);
+    background: rgba(var(--ac-rgb), 0.30);
+    box-shadow: 0 0 10px rgba(var(--mid-rgb), 0.45);
   }
   .swatch {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    margin: 0 auto 4px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    margin: 0 auto 5px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+  }
+
+  /* Inline RGB Picker Panel (opens smoothly when Pick RGB is selected) */
+  .rgb-panel {
+    background: var(--bg-field);
+    border: 1px solid rgba(var(--soft-rgb), 0.36);
+    border-radius: 10px;
+    padding: 10px 11px;
+    margin-bottom: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rgb-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .rgb-wheel-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .rgb-wheel-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 34px;
+    height: 26px;
+    padding: 0;
+    border: 1.3px solid var(--accent-tube);
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .rgb-wheel-input::-webkit-color-swatch-wrapper { padding: 0; }
+  .rgb-wheel-input::-webkit-color-swatch { border: none; border-radius: 5px; }
+  .rgb-hex-chip {
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-bright);
+    background: var(--telemetry-bg);
+    border: 1px solid rgba(var(--soft-rgb), 0.35);
+    border-radius: 6px;
+    padding: 3px 8px;
+  }
+  .rgb-slider-row {
+    display: grid;
+    grid-template-columns: 14px 1fr 28px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .rgb-slider-row span:last-child {
+    text-align: right;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .rgb-slider-r { accent-color: #EF4444 !important; }
+  .rgb-slider-g { accent-color: #22C55E !important; }
+  .rgb-slider-b { accent-color: #3B82F6 !important; }
+
+  .setup-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 13px 0 11px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .setup-divider::before,
+  .setup-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(var(--soft-rgb), 0.24);
   }
 
   .text-input {
     width: 100%;
     background: var(--bg-field);
     color: var(--text-primary);
-    border: 1px solid rgba(167, 139, 250, 0.38);
+    border: 1px solid rgba(var(--soft-rgb), 0.38);
     border-radius: 8px;
     padding: 9px 11px;
     font-size: 13px;
@@ -966,7 +1097,7 @@
     align-items: flex-start;
     gap: 10px;
     background: rgba(7, 7, 16, 0.90);
-    border: 1px solid rgba(167, 139, 250, 0.28);
+    border: 1px solid rgba(var(--soft-rgb), 0.28);
     border-radius: 9px;
     padding: 10px 11px;
     margin-top: 8px;
@@ -981,12 +1112,12 @@
     line-height: 21px;
     text-align: center;
     border-radius: 6px;
-    background: linear-gradient(180deg, #8B5CF6, #4C1D95);
+    background: linear-gradient(180deg, var(--accent-mid), var(--accent-deep));
     color: #fff;
     font-size: 11px;
     font-weight: 700;
     flex-shrink: 0;
-    border: 1px solid rgba(237, 233, 254, 0.55);
+    border: 1px solid rgba(var(--tube-rgb), 0.55);
   }
   .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.38; }
 
@@ -1018,9 +1149,46 @@
 <div id="auraOverlay" aria-hidden="true"></div>
 
 <div class="wrap">
-  <!-- Minimal Windows Title Bar -->
+  <!-- Minimal Windows Title Bar with razor-sharp vector Retina badge (auto-tinted to user theme) -->
   <div class="win-caption">
-    <img src="assets/logo.png" alt="Dromos VPN" />
+    <span class="caption-icon" aria-hidden="true">
+      <svg id="captionIconSvg" viewBox="0 0 100 100" fill="none">
+        <defs>
+          <linearGradient id="capBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--seg-top)" />
+            <stop offset="100%" stop-color="var(--bg-deep)" />
+          </linearGradient>
+          <linearGradient id="capLeft" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--accent-tube)" />
+            <stop offset="100%" stop-color="var(--accent-core)" />
+          </linearGradient>
+          <linearGradient id="capRight" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--accent-soft)" />
+            <stop offset="100%" stop-color="var(--accent)" />
+          </linearGradient>
+          <linearGradient id="capBot" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="var(--accent-core)" />
+            <stop offset="55%" stop-color="var(--accent-bright)" />
+            <stop offset="100%" stop-color="var(--accent-mid)" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" fill="url(#capBg)" />
+        <!-- Subtle speed/data bars from logo.png -->
+        <g opacity="0.58">
+          <rect x="52" y="34" width="26" height="4.5" rx="2" fill="var(--accent-bright)" />
+          <rect x="58" y="45" width="32" height="5" rx="2" fill="var(--accent-tube)" />
+          <rect x="64" y="57" width="24" height="4.5" rx="2" fill="var(--accent-soft)" />
+          <rect x="68" y="68" width="18" height="4" rx="2" fill="var(--accent-mid)" />
+        </g>
+        <!-- Crisp 3D beveled Dromos prism (matching logo.png, zero border) -->
+        <polygon points="41,15 11,81 26,71 41,38" fill="url(#capLeft)" />
+        <polygon points="41,15 71,81 56,71 41,38" fill="url(#capRight)" />
+        <polygon points="11,81 71,81 56,71 26,71" fill="url(#capBot)" />
+        <polygon points="41,38 56,71 26,71" fill="var(--bg-deep)" />
+        <polygon points="41,51 45,59 41,67 37,59" fill="var(--accent-tube)" />
+      </svg>
+      <img id="captionIconImg" class="hidden" alt="Dromos VPN" />
+    </span>
     <span>Dromos VPN</span>
   </div>
 
@@ -1063,23 +1231,60 @@
       </div>
       <div id="setupHostBadge" class="host-badge">Enter the 6-digit code shown on your host device.</div>
 
-      <span class="lbl">Home Screen Icon</span>
+      <span class="lbl">App Color &amp; Home Screen Icon</span>
       <div class="icon-stage">
         <canvas id="iconCanvas" width="180" height="180"></canvas>
         <div style="flex: 1;">
           <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px;">Match Your Apple Loadout</div>
-          <div class="hint" style="margin-bottom: 8px;">Official Dromos prism by default—tint to any color or upload a custom image.</div>
+          <div id="iconStudioHint" class="hint" style="margin-bottom: 8px;">Colors update the entire app live. Pick a style, custom RGB, or upload a photo.</div>
           <div class="row">
             <label class="mini-btn" style="padding: 5px 10px; font-size: 11px;">
               Upload Photo
               <input id="iconFileInput" type="file" accept="image/*" style="display: none;" />
             </label>
-            <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 5px 10px; font-size: 11px;" type="button">Reset</button>
+            <button id="btnClearPhoto" class="mini-btn hidden" style="padding: 5px 10px; font-size: 11px;" type="button">Reset Photo</button>
           </div>
         </div>
       </div>
 
       <div id="presetGrid" class="presets"></div>
+
+      <!-- Inline RGB Picker (opens when "Pick RGB" is active) -->
+      <div id="rgbPickerPanel" class="rgb-panel hidden">
+        <div class="rgb-panel-head">
+          <label class="rgb-wheel-label">
+            <input id="rgbColorInput" class="rgb-wheel-input" type="color" value="#7C3AED" />
+            <span>Tap to Pick Any Color</span>
+          </label>
+          <span id="rgbHexLabel" class="rgb-hex-chip">#7C3AED</span>
+        </div>
+        <div class="rgb-slider-row">
+          <span>R</span>
+          <input id="rgbR" class="rgb-slider-r" type="range" min="0" max="255" value="124" />
+          <span id="rgbRVal">124</span>
+        </div>
+        <div class="rgb-slider-row">
+          <span>G</span>
+          <input id="rgbG" class="rgb-slider-g" type="range" min="0" max="255" value="58" />
+          <span id="rgbGVal">58</span>
+        </div>
+        <div class="rgb-slider-row">
+          <span>B</span>
+          <input id="rgbB" class="rgb-slider-b" type="range" min="0" max="255" value="237" />
+          <span id="rgbBVal">237</span>
+        </div>
+      </div>
+
+      <!-- Post-Setup 1-Tap Home Screen Icon Update (always accessible without touching VPN) -->
+      <button id="btnUpdateIconOnly" class="btn-sec" style="width: 100%; margin-bottom: 10px;" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="14" height="14" rx="3.5" />
+          <polygon points="10,6.2 13.6,13.2 6.4,13.2" />
+        </svg>
+        <span>Apply New Home Screen Icon (Keep VPN)</span>
+      </button>
+
+      <div id="setupDivider" class="setup-divider">First-Time VPN + App Install</div>
 
       <button id="btnInstallProfile" class="btn-hero primary-fill" type="button">
         <span class="btn-title">
@@ -1110,17 +1315,12 @@
       </div>
 
       <details style="margin-top: 8px;">
-        <summary>Customize &amp; Advanced (Hue, Label, Relay, On-Demand) ▾</summary>
+        <summary>Advanced (App Name, Relay, On-Demand, Shortcut) ▾</summary>
         <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
-          <div>
-            <span class="lbl" style="font-size: 10px;">Custom Icon Hue Shift (<span id="hueVal">0</span>°)</span>
-            <input id="hueSlider" type="range" min="0" max="360" value="0" />
-          </div>
           <div>
             <span class="lbl" style="font-size: 10px;">Home Screen App Name</span>
             <input id="appLabelInput" class="text-input" type="text" maxlength="20" value="Dromos VPN" />
           </div>
-          <button id="btnUpdateIconOnly" class="mini-btn" style="padding: 8px; width: 100%;" type="button">Update Home Screen Icon Only (Keep VPN)</button>
           <div>
             <span class="lbl" style="font-size: 10px;">Server / Relay Address (Auto-Filled from Code)</span>
             <input id="relayHostInput" class="text-input" type="text" placeholder="Auto-detected from host" />
@@ -1150,50 +1350,69 @@
       <div class="hero-orb-stage">
         <div class="orb-ring-host">
           <button id="btnConnect" class="btn-hero vpn-orb primary-fill" type="button">
-            <!-- Full edge-to-edge cracked obsidian gem facets spanning BOTH the 244px circle AND full-width tic-tac pill (-120..364) -->
+            <!-- Full edge-to-edge cracked obsidian gem facets spanning BOTH the 244px circle AND full-width tic-tac pill (100% theme-reactive) -->
             <svg class="orb-bg-facets" viewBox="-120 -10 484 264" fill="none" aria-hidden="true">
-              <!-- Left wing shards for collapsed tic-tac pill (seamlessly joins x=-24..18) -->
-              <polygon points="-120,66 -54,78 -24,72 -24,160 -70,170 -120,164" fill="rgba(22,14,46,0.44)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
-              <polygon points="-120,66 -54,78 -70,132 -120,118" fill="rgba(30,19,62,0.42)" stroke="rgba(167,139,250,0.26)" stroke-width="1" />
-              <polygon points="-54,78 -24,72 18,154 -24,160 -70,132" fill="rgba(26,16,52,0.40)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
-              <polygon points="-120,118 -70,132 -24,160 -70,170 -120,164" fill="rgba(18,12,38,0.46)" stroke="rgba(124,58,237,0.22)" stroke-width="1" />
+              <!-- Left wing shards for collapsed tic-tac pill -->
+              <polygon points="-120,66 -54,78 -24,72 -24,160 -70,170 -120,164" fill="rgba(var(--facet-rgb),0.44)" stroke="rgba(var(--mid-rgb),0.24)" stroke-width="1" />
+              <polygon points="-120,66 -54,78 -70,132 -120,118" fill="rgba(var(--facet-hi-rgb),0.42)" stroke="rgba(var(--soft-rgb),0.26)" stroke-width="1" />
+              <polygon points="-54,78 -24,72 18,154 -24,160 -70,132" fill="rgba(var(--facet-rgb),0.40)" stroke="rgba(var(--mid-rgb),0.24)" stroke-width="1" />
+              <polygon points="-120,118 -70,132 -24,160 -70,170 -120,164" fill="rgba(var(--facet-rgb),0.46)" stroke="rgba(var(--ac-rgb),0.22)" stroke-width="1" />
 
-              <!-- Center 244x244 circle obsidian crystal shards (every facet line meets the circular rim 360°) -->
-              <polygon points="-24,-10 72,-10 54,48 -24,72" fill="rgba(20,14,40,0.48)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
-              <polygon points="72,-10 182,-10 146,56 54,48" fill="rgba(26,17,54,0.42)" stroke="rgba(167,139,250,0.26)" stroke-width="1" />
-              <polygon points="182,-10 268,-10 268,82 194,104 146,56" fill="rgba(32,20,66,0.40)" stroke="rgba(167,139,250,0.26)" stroke-width="1" />
-              <polygon points="-24,72 54,48 86,108 18,154 -24,160" fill="rgba(28,18,56,0.42)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
-              <polygon points="54,48 146,56 158,128 86,108" fill="rgba(18,12,38,0.40)" stroke="rgba(124,58,237,0.18)" stroke-width="1" />
-              <polygon points="146,56 194,104 182,174 158,128" fill="rgba(24,15,48,0.44)" stroke="rgba(139,92,246,0.22)" stroke-width="1" />
-              <polygon points="194,104 268,82 268,192 182,174" fill="rgba(16,11,34,0.48)" stroke="rgba(124,58,237,0.22)" stroke-width="1" />
-              <polygon points="-24,160 18,154 78,196 22,254 -24,254" fill="rgba(22,14,44,0.46)" stroke="rgba(139,92,246,0.22)" stroke-width="1" />
-              <polygon points="18,154 86,108 158,128 118,194 78,196" fill="rgba(20,13,42,0.36)" stroke="rgba(124,58,237,0.18)" stroke-width="1" />
-              <polygon points="158,128 182,174 156,254 118,194" fill="rgba(28,18,58,0.42)" stroke="rgba(167,139,250,0.24)" stroke-width="1" />
-              <polygon points="182,174 268,192 268,254 156,254" fill="rgba(14,10,30,0.50)" stroke="rgba(139,92,246,0.24)" stroke-width="1" />
-              <polygon points="22,254 78,196 118,194 156,254" fill="rgba(18,12,36,0.46)" stroke="rgba(124,58,237,0.20)" stroke-width="1" />
+              <!-- Center 244x244 circle obsidian crystal shards -->
+              <polygon points="-24,-10 72,-10 54,48 -24,72" fill="rgba(var(--facet-rgb),0.48)" stroke="rgba(var(--mid-rgb),0.24)" stroke-width="1" />
+              <polygon points="72,-10 182,-10 146,56 54,48" fill="rgba(var(--facet-hi-rgb),0.42)" stroke="rgba(var(--soft-rgb),0.26)" stroke-width="1" />
+              <polygon points="182,-10 268,-10 268,82 194,104 146,56" fill="rgba(var(--facet-hi-rgb),0.40)" stroke="rgba(var(--soft-rgb),0.26)" stroke-width="1" />
+              <polygon points="-24,72 54,48 86,108 18,154 -24,160" fill="rgba(var(--facet-hi-rgb),0.42)" stroke="rgba(var(--mid-rgb),0.24)" stroke-width="1" />
+              <polygon points="54,48 146,56 158,128 86,108" fill="rgba(var(--facet-rgb),0.40)" stroke="rgba(var(--ac-rgb),0.18)" stroke-width="1" />
+              <polygon points="146,56 194,104 182,174 158,128" fill="rgba(var(--facet-rgb),0.44)" stroke="rgba(var(--mid-rgb),0.22)" stroke-width="1" />
+              <polygon points="194,104 268,82 268,192 182,174" fill="rgba(var(--facet-rgb),0.48)" stroke="rgba(var(--ac-rgb),0.22)" stroke-width="1" />
+              <polygon points="-24,160 18,154 78,196 22,254 -24,254" fill="rgba(var(--facet-rgb),0.46)" stroke="rgba(var(--mid-rgb),0.22)" stroke-width="1" />
+              <polygon points="18,154 86,108 158,128 118,194 78,196" fill="rgba(var(--facet-rgb),0.36)" stroke="rgba(var(--ac-rgb),0.18)" stroke-width="1" />
+              <polygon points="158,128 182,174 156,254 118,194" fill="rgba(var(--facet-hi-rgb),0.42)" stroke="rgba(var(--soft-rgb),0.24)" stroke-width="1" />
+              <polygon points="182,174 268,192 268,254 156,254" fill="rgba(var(--facet-rgb),0.50)" stroke="rgba(var(--mid-rgb),0.24)" stroke-width="1" />
+              <polygon points="22,254 78,196 118,194 156,254" fill="rgba(var(--facet-rgb),0.46)" stroke="rgba(var(--ac-rgb),0.20)" stroke-width="1" />
 
-              <!-- Right wing shards for collapsed tic-tac pill (seamlessly joins x=194..268) -->
-              <polygon points="268,82 316,74 364,86 364,132 308,144 268,124" fill="rgba(28,18,58,0.42)" stroke="rgba(167,139,250,0.26)" stroke-width="1" />
-              <polygon points="268,124 308,144 268,192 182,174 194,104" fill="rgba(22,14,46,0.40)" stroke="rgba(139,92,246,0.22)" stroke-width="1" />
-              <polygon points="308,144 364,132 364,186 312,190 268,192" fill="rgba(16,11,36,0.46)" stroke="rgba(124,58,237,0.22)" stroke-width="1" />
+              <!-- Right wing shards for collapsed tic-tac pill -->
+              <polygon points="268,82 316,74 364,86 364,132 308,144 268,124" fill="rgba(var(--facet-hi-rgb),0.42)" stroke="rgba(var(--soft-rgb),0.26)" stroke-width="1" />
+              <polygon points="268,124 308,144 268,192 182,174 194,104" fill="rgba(var(--facet-rgb),0.40)" stroke="rgba(var(--mid-rgb),0.22)" stroke-width="1" />
+              <polygon points="308,144 364,132 364,186 312,190 268,192" fill="rgba(var(--facet-rgb),0.46)" stroke="rgba(var(--ac-rgb),0.22)" stroke-width="1" />
 
               <!-- Crisp obsidian fracture glint lines across circle AND both tic-tac pill wings -->
-              <polyline points="-116,118 -70,132 -24,72 54,48 146,56 182,-10" stroke="rgba(216,180,254,0.36)" stroke-width="1.2" />
-              <polyline points="-116,86 -54,78 18,154 86,108 158,128 194,104 268,124 308,144 362,132" stroke="rgba(196,181,253,0.32)" stroke-width="1.15" />
-              <polyline points="-116,154 -70,132 -24,160 18,154 78,196 24,254" stroke="rgba(167,139,250,0.28)" stroke-width="1.1" />
-              <polyline points="268,82 316,74 308,144 362,174" stroke="rgba(216,180,254,0.32)" stroke-width="1.15" />
+              <polyline points="-116,118 -70,132 -24,72 54,48 146,56 182,-10" stroke="rgba(var(--bright-rgb),0.36)" stroke-width="1.2" />
+              <polyline points="-116,86 -54,78 18,154 86,108 158,128 194,104 268,124 308,144 362,132" stroke="rgba(var(--core-rgb),0.32)" stroke-width="1.15" />
+              <polyline points="-116,154 -70,132 -24,160 18,154 78,196 24,254" stroke="rgba(var(--soft-rgb),0.28)" stroke-width="1.1" />
+              <polyline points="268,82 316,74 308,144 362,174" stroke="rgba(var(--bright-rgb),0.32)" stroke-width="1.15" />
             </svg>
-            <!-- Layer 1: Full Circular Orb Layout (Cross-fades smoothly out on open, zero text jump!) -->
+            <!-- Layer 1: Full Circular Orb Layout — Sculpted 3D Beveled Dromos Logo Triangle (no white border, no dividing lines!) -->
             <span class="orb-content">
               <svg class="orb-prism" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-                <polygon class="prism-core-fill" points="50,6 94,84 6,84" stroke="#EDE9FE" stroke-width="2.6" stroke-linejoin="miter" />
-                <polygon points="50,21 81,76 19,76" stroke="#A78BFA" stroke-width="1.6" stroke-linejoin="miter" fill="rgba(10,7,24,0.78)" />
-                <line x1="50" y1="6" x2="50" y2="21" stroke="#D8B4FE" stroke-width="1.6" />
-                <line x1="94" y1="84" x2="81" y2="76" stroke="#D8B4FE" stroke-width="1.6" />
-                <line x1="6" y1="84" x2="19" y2="76" stroke="#D8B4FE" stroke-width="1.6" />
-                <g stroke="#EDE9FE" stroke-width="2.9" stroke-linecap="round">
-                  <path d="M58.5 48.5a11.8 11.8 0 1 1-17 0" />
-                  <line x1="50" y1="42" x2="50" y2="54.5" />
+                <defs>
+                  <linearGradient id="dromosPrismLeft" x1="15%" y1="5%" x2="55%" y2="95%">
+                    <stop offset="0%" stop-color="var(--accent-tube)" />
+                    <stop offset="52%" stop-color="var(--accent-core)" />
+                    <stop offset="100%" stop-color="var(--accent-bright)" />
+                  </linearGradient>
+                  <linearGradient id="dromosPrismRight" x1="45%" y1="5%" x2="92%" y2="90%">
+                    <stop offset="0%" stop-color="var(--accent-soft)" />
+                    <stop offset="55%" stop-color="var(--accent-mid)" />
+                    <stop offset="100%" stop-color="var(--accent)" />
+                  </linearGradient>
+                  <linearGradient id="dromosPrismBottom" x1="8%" y1="80%" x2="92%" y2="80%">
+                    <stop offset="0%" stop-color="var(--accent-core)" />
+                    <stop offset="48%" stop-color="var(--accent-bright)" />
+                    <stop offset="100%" stop-color="var(--accent-mid)" />
+                  </linearGradient>
+                </defs>
+                <!-- 3 smooth-shaded 3D bevel faces matching logo.png -->
+                <polygon points="50,7 7,84 26,72 50,31" fill="url(#dromosPrismLeft)" />
+                <polygon points="50,7 93,84 74,72 50,31" fill="url(#dromosPrismRight)" />
+                <polygon points="7,84 93,84 74,72 26,72" fill="url(#dromosPrismBottom)" />
+                <!-- Deep obsidian hollow center -->
+                <polygon points="50,31 74,72 26,72" fill="var(--prism-recess)" />
+                <!-- Glowing Power core centered inside the hollow prism -->
+                <g stroke="var(--accent-tube)" stroke-width="2.9" stroke-linecap="round">
+                  <path d="M57.6 50.8a10.6 10.6 0 1 1-15.2 0" />
+                  <line x1="50" y1="45" x2="50" y2="56.2" />
                 </g>
               </svg>
               <span class="orb-title js-connect-label">Connect</span>
@@ -1201,7 +1420,7 @@
             <!-- Layer 2: Minimized Tic-Tac Pill Layout (Cross-fades smoothly in after orb shrinks!) -->
             <span class="pill-content">
               <span class="pill-row">
-                <svg class="pill-power-ico" viewBox="0 0 24 24" fill="none" stroke="#EDE9FE" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <svg class="pill-power-ico" viewBox="0 0 24 24" fill="none" stroke="var(--accent-tube)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                   <path d="M17.5 6.5a8.2 8.2 0 1 1-11 0" />
                   <line x1="12" y1="2.8" x2="12" y2="11.4" />
                 </svg>
@@ -1292,8 +1511,76 @@
 <script>
 (() => {
   // =========================================================================
-  // 1:1 PORT OF WINDOWS Theme.GetObsidianTriangleBackground
+  // DYNAMIC ANY-RGB THEME ENGINE + PROCEDURAL OBSIDIAN TRIANGLE CANVAS
   // =========================================================================
+  let bgPalette = {
+    deepHex: "#06060B",
+    darkObs: [6, 6, 11],
+    midObs:  [17, 16, 33],
+    hiObs:   [25, 21, 51],
+    dimEdge: [45, 36, 82],
+    softEdge:[167, 139, 250],
+    acEdge:  [124, 58, 237],
+    hiEdge:  [216, 180, 254]
+  };
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return [h * 360, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    s = clamp(s, 0, 1);
+    l = clamp(l, 0, 1);
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q - p) * 6 * t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+    return [
+      Math.round(hue2rgb(h + 1/3) * 255),
+      Math.round(hue2rgb(h) * 255),
+      Math.round(hue2rgb(h - 1/3) * 255)
+    ];
+  }
+  function rgbToHex(r, g, b) {
+    return "#" + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+  function hexToRgb(hex) {
+    const clean = String(hex || "").replace(/[^0-9a-f]/gi, "");
+    if (clean.length !== 6) return [124, 58, 237];
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+  function rgbStr(arr) { return `${arr[0]}, ${arr[1]}, ${arr[2]}`; }
+  function cssRgb(arr) { return `rgb(${arr[0]}, ${arr[1]}, ${arr[2]})`; }
+  function cssRgba(arr, a) { return `rgba(${arr[0]}, ${arr[1]}, ${arr[2]}, ${a})`; }
+
   function renderObsidianTriangleBg() {
     const canvas = document.getElementById("bgCanvas");
     if (!canvas) return;
@@ -1307,7 +1594,7 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    ctx.fillStyle = "#06060B";
+    ctx.fillStyle = bgPalette.deepHex;
     ctx.fillRect(0, 0, w, h);
 
     let seed = 902107 >>> 0;
@@ -1339,9 +1626,7 @@
       pts.push(row);
     }
 
-    const darkObs = [6, 6, 11];
-    const midObs  = [17, 16, 33];
-    const hiObs   = [25, 21, 51];
+    const { darkObs, midObs, hiObs, dimEdge, softEdge, acEdge, hiEdge } = bgPalette;
 
     for (let r = 0; r < rows - 1; r++) {
       for (let c = 0; c < cols - 1; c++) {
@@ -1380,8 +1665,8 @@
           if (topFade > 0.14) {
             const neonEdge = (rndShade > 0.78 && cy > 135);
             ctx.strokeStyle = neonEdge
-              ? `rgba(167, 139, 250, ${(0.24 * topFade).toFixed(3)})`
-              : `rgba(45, 36, 82, ${(0.32 * topFade).toFixed(3)})`;
+              ? `rgba(${softEdge[0]}, ${softEdge[1]}, ${softEdge[2]}, ${(0.24 * topFade).toFixed(3)})`
+              : `rgba(${dimEdge[0]}, ${dimEdge[1]}, ${dimEdge[2]}, ${(0.34 * topFade).toFixed(3)})`;
             ctx.lineWidth = 1;
             ctx.stroke();
 
@@ -1389,14 +1674,14 @@
               ctx.beginPath();
               ctx.moveTo(tri[0][0], tri[0][1]);
               ctx.lineTo(tri[1][0], tri[1][1]);
-              ctx.strokeStyle = `rgba(124, 58, 237, ${(0.38 * topFade).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(${acEdge[0]}, ${acEdge[1]}, ${acEdge[2]}, ${(0.38 * topFade).toFixed(3)})`;
               ctx.lineWidth = 2.4;
               ctx.stroke();
 
               ctx.beginPath();
               ctx.moveTo(tri[0][0], tri[0][1]);
               ctx.lineTo(tri[1][0], tri[1][1]);
-              ctx.strokeStyle = `rgba(216, 180, 254, ${(0.55 * topFade).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(${hiEdge[0]}, ${hiEdge[1]}, ${hiEdge[2]}, ${(0.55 * topFade).toFixed(3)})`;
               ctx.lineWidth = 1;
               ctx.stroke();
             }
@@ -1406,13 +1691,12 @@
     }
 
     const topFadeGrad = ctx.createLinearGradient(0, 0, 0, 108);
-    topFadeGrad.addColorStop(0, "#06060B");
-    topFadeGrad.addColorStop(0.55, "#06060B");
-    topFadeGrad.addColorStop(1, "rgba(6, 6, 11, 0)");
+    topFadeGrad.addColorStop(0, bgPalette.deepHex);
+    topFadeGrad.addColorStop(0.55, bgPalette.deepHex);
+    topFadeGrad.addColorStop(1, `rgba(${darkObs[0]}, ${darkObs[1]}, ${darkObs[2]}, 0)`);
     ctx.fillStyle = topFadeGrad;
     ctx.fillRect(0, 0, w, 108);
   }
-  renderObsidianTriangleBg();
   window.addEventListener("resize", renderObsidianTriangleBg);
 
   // =========================================================================
@@ -1433,15 +1717,11 @@
   const SVG_COPY  = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="7.5" width="9" height="9" rx="1.6" /><path d="M12.5 7.5V5.1A1.6 1.6 0 0 0 10.9 3.5H5.1A1.6 1.6 0 0 0 3.5 5.1v5.8a1.6 1.6 0 0 0 1.6 1.6h2.4" /></svg>`;
   const SVG_CHECK = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,10.5 8.5,15 16.5,5.5" /></svg>`;
 
-  const ICON_PRESETS = [
-    { id: "original", name: "Dromos",    swatch: "linear-gradient(135deg,#0B081A,#7C3AED)", filter: "none", hue: 0 },
-    { id: "glass",    name: "Glass",     swatch: "linear-gradient(135deg,#E2E8F0,#94A3B8)", filter: "grayscale(1) brightness(1.45) contrast(1.08)", hue: 0 },
-    { id: "obsidian", name: "Obsidian",  swatch: "linear-gradient(135deg,#111116,#4B5563)", filter: "grayscale(1) contrast(1.18) brightness(0.95)", hue: 0 },
-    { id: "cyan",     name: "Cyan",      swatch: "linear-gradient(135deg,#061826,#22D3EE)", filter: "hue-rotate(-88deg) saturate(1.25)", hue: 272 },
-    { id: "emerald",  name: "Emerald",   swatch: "linear-gradient(135deg,#061C12,#34D399)", filter: "hue-rotate(-145deg) saturate(1.25)", hue: 215 },
-    { id: "crimson",  name: "Crimson",   swatch: "linear-gradient(135deg,#200610,#FB7185)", filter: "hue-rotate(85deg) saturate(1.3)", hue: 85 },
-    { id: "gold",     name: "Gold",      swatch: "linear-gradient(135deg,#1E1405,#FBBF24)", filter: "hue-rotate(138deg) saturate(1.35) brightness(1.05)", hue: 138 },
-    { id: "rose",     name: "Ultrapink", swatch: "linear-gradient(135deg,#220820,#F472B6)", filter: "hue-rotate(48deg) saturate(1.3)", hue: 48 }
+  const THEME_MODES = [
+    { id: "default", name: "Default", swatch: "linear-gradient(135deg,#0B081A,#7C3AED)" },
+    { id: "gold",    name: "Gold",    swatch: "linear-gradient(135deg,#1F1405,#F59E0B)" },
+    { id: "glass",   name: "Glass",   swatch: "linear-gradient(135deg,#F8FAFC,#64748B)" },
+    { id: "rgb",     name: "Pick RGB",swatch: "conic-gradient(from 0deg,#EF4444,#F59E0B,#22C55E,#06B6D4,#8B5CF6,#EC4899,#EF4444)" }
   ];
 
   const autoCfg = window.DROMOS_AUTO || {};
@@ -1456,8 +1736,8 @@
     onDemand: false,
     homeWifi: "",
     appLabel: "Dromos VPN",
-    iconPreset: "original",
-    iconHue: 0,
+    iconPreset: "default",
+    themeColor: "#7C3AED",
     iconCustomDataUrl: ""
   };
 
@@ -1474,6 +1754,13 @@
   const officialLogo = new Image();
   officialLogo.crossOrigin = "anonymous";
   let logoLoaded = false;
+
+  function normalizeThemePreset(p) {
+    if (p === "gold" || p === "glass" || p === "rgb" || p === "default") return p;
+    if (p === "original") return "default";
+    if (p === "cyan" || p === "emerald" || p === "crimson" || p === "rose" || p === "hue") return "rgb";
+    return "default";
+  }
 
   function loadState() {
     let s = { ...defaultState };
@@ -1493,8 +1780,12 @@
         if (!s.code && parsed.code) s.code = parsed.code;
         if (!s.relayHost && parsed.relayHost) s.relayHost = parsed.relayHost;
         if (parsed.shortcutName) s.shortcutName = parsed.shortcutName;
+        if (parsed.iconPreset && !localStorage.getItem(STORE_KEY)) s.iconPreset = parsed.iconPreset;
+        if (parsed.themeColor && !localStorage.getItem(STORE_KEY)) s.themeColor = parsed.themeColor;
       }
     } catch {}
+    s.iconPreset = normalizeThemePreset(s.iconPreset);
+    if (!/^#[0-9a-f]{6}$/i.test(s.themeColor || "")) s.themeColor = "#7C3AED";
     if (!s.code && autoCfg.code) s.code = autoCfg.code;
     if (!s.relayHost && (autoCfg.relay || autoCfg.lanIP)) s.relayHost = autoCfg.relay || autoCfg.lanIP;
     return s;
@@ -1502,6 +1793,287 @@
 
   function saveState() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function getActiveThemeSpec() {
+    const mode = normalizeThemePreset(state.iconPreset);
+    if (mode === "default") return { mode: "default", isGlass: false, rgb: [124, 58, 237] };
+    if (mode === "gold")    return { mode: "gold",    isGlass: false, rgb: [245, 158, 11] };
+    if (mode === "glass")   return { mode: "glass",   isGlass: true,  rgb: [216, 224, 236] };
+    const rgb = hexToRgb(state.themeColor || "#7C3AED");
+    const [, sat] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    return { mode: "rgb", isGlass: sat < 0.08, rgb };
+  }
+
+  function applyAppTheme() {
+    const spec = getActiveThemeSpec();
+    const root = document.documentElement.style;
+
+    if (spec.mode === "default") {
+      // Exact factory Dromos Obsidian Violet palette
+      root.setProperty("--ac-rgb", "124, 58, 237");
+      root.setProperty("--mid-rgb", "139, 92, 246");
+      root.setProperty("--soft-rgb", "167, 139, 250");
+      root.setProperty("--core-rgb", "196, 181, 253");
+      root.setProperty("--bright-rgb", "216, 180, 254");
+      root.setProperty("--tube-rgb", "237, 233, 254");
+      root.setProperty("--deep-rgb", "76, 29, 149");
+      root.setProperty("--facet-rgb", "24, 15, 48");
+      root.setProperty("--facet-hi-rgb", "32, 20, 66");
+      root.setProperty("--bg-deep", "#06060B");
+      root.setProperty("--bg-track", "#0B0B15");
+      root.setProperty("--bg-card-top", "rgba(16, 16, 29, 0.94)");
+      root.setProperty("--bg-card-bottom", "rgba(9, 9, 19, 0.96)");
+      root.setProperty("--bg-field", "#070710");
+      root.setProperty("--bg-log", "#05050A");
+      root.setProperty("--pill-bg", "#0A0A14");
+      root.setProperty("--telemetry-bg", "#131326");
+      root.setProperty("--telemetry-hi", "#211159");
+      root.setProperty("--seg-top", "#27184A");
+      root.setProperty("--seg-bot", "#170E2E");
+      root.setProperty("--mini-top", "#161329");
+      root.setProperty("--mini-bot", "#0C0A18");
+      root.setProperty("--sec-top", "#10101F");
+      root.setProperty("--sec-bot", "#0A0A14");
+      root.setProperty("--sec-act-top", "#20114D");
+      root.setProperty("--sec-act-bot", "#120A2E");
+      root.setProperty("--orb-mid", "rgba(22, 12, 48, 0.95)");
+      root.setProperty("--orb-edge", "#06050D");
+      root.setProperty("--orb-act-mid", "rgba(36, 16, 86, 0.96)");
+      root.setProperty("--orb-act-edge", "#090517");
+      root.setProperty("--orb-conn-mid", "rgba(24, 12, 56, 0.96)");
+      root.setProperty("--orb-conn-edge", "#070512");
+      root.setProperty("--pill-idle-top", "#27135E");
+      root.setProperty("--pill-idle-bot", "#130930");
+      root.setProperty("--pill-act-top", "#1E1148");
+      root.setProperty("--pill-act-bot", "#0F0826");
+      root.setProperty("--hero-top", "#1E1148");
+      root.setProperty("--hero-bot", "#100829");
+      root.setProperty("--prism-recess", "rgba(9, 7, 22, 0.92)");
+      root.setProperty("--accent-rim", "#2D1F4D");
+      root.setProperty("--accent-dim-line", "#1D1433");
+      root.setProperty("--text-primary", "#F6F4FF");
+      root.setProperty("--text-secondary", "#B8B0D4");
+      root.setProperty("--text-muted", "#7C7499");
+      root.setProperty("--log-text", "#DFDBF0");
+      root.setProperty("--log-ts", "#6D658A");
+      root.setProperty("--log-ok", "#E6D6FF");
+
+      bgPalette = {
+        deepHex: "#06060B",
+        darkObs: [6, 6, 11],
+        midObs:  [17, 16, 33],
+        hiObs:   [25, 21, 51],
+        dimEdge: [45, 36, 82],
+        softEdge:[167, 139, 250],
+        acEdge:  [124, 58, 237],
+        hiEdge:  [216, 180, 254]
+      };
+    } else if (spec.isGlass) {
+      // Frosted Obsidian Chrome / Platinum Glass palette
+      root.setProperty("--ac-rgb", "178, 192, 210");
+      root.setProperty("--mid-rgb", "203, 214, 228");
+      root.setProperty("--soft-rgb", "218, 226, 236");
+      root.setProperty("--core-rgb", "234, 240, 248");
+      root.setProperty("--bright-rgb", "242, 246, 252");
+      root.setProperty("--tube-rgb", "255, 255, 255");
+      root.setProperty("--deep-rgb", "72, 82, 96");
+      root.setProperty("--facet-rgb", "28, 32, 40");
+      root.setProperty("--facet-hi-rgb", "44, 50, 62");
+      root.setProperty("--bg-deep", "#07080B");
+      root.setProperty("--bg-track", "#0D0F14");
+      root.setProperty("--bg-card-top", "rgba(22, 25, 32, 0.92)");
+      root.setProperty("--bg-card-bottom", "rgba(12, 14, 19, 0.95)");
+      root.setProperty("--bg-field", "#090B0F");
+      root.setProperty("--bg-log", "#06070A");
+      root.setProperty("--pill-bg", "#0C0E13");
+      root.setProperty("--telemetry-bg", "#181C24");
+      root.setProperty("--telemetry-hi", "#323A4A");
+      root.setProperty("--seg-top", "#2C3240");
+      root.setProperty("--seg-bot", "#171B24");
+      root.setProperty("--mini-top", "#1D212B");
+      root.setProperty("--mini-bot", "#101319");
+      root.setProperty("--sec-top", "#171A22");
+      root.setProperty("--sec-bot", "#0D1016");
+      root.setProperty("--sec-act-top", "#2F3645");
+      root.setProperty("--sec-act-bot", "#1B202B");
+      root.setProperty("--orb-mid", "rgba(32, 37, 47, 0.94)");
+      root.setProperty("--orb-edge", "#07080C");
+      root.setProperty("--orb-act-mid", "rgba(52, 60, 74, 0.95)");
+      root.setProperty("--orb-act-edge", "#0B0D12");
+      root.setProperty("--orb-conn-mid", "rgba(42, 48, 60, 0.95)");
+      root.setProperty("--orb-conn-edge", "#090B0F");
+      root.setProperty("--pill-idle-top", "#2E3544");
+      root.setProperty("--pill-idle-bot", "#141821");
+      root.setProperty("--pill-act-top", "#3A4354");
+      root.setProperty("--pill-act-bot", "#191E29");
+      root.setProperty("--hero-top", "#384152");
+      root.setProperty("--hero-bot", "#1B202B");
+      root.setProperty("--prism-recess", "rgba(10, 12, 17, 0.92)");
+      root.setProperty("--accent-rim", "#353C4A");
+      root.setProperty("--accent-dim-line", "#222731");
+      root.setProperty("--text-primary", "#F8FAFC");
+      root.setProperty("--text-secondary", "#B9C2D0");
+      root.setProperty("--text-muted", "#7D8796");
+      root.setProperty("--log-text", "#E4E9F2");
+      root.setProperty("--log-ts", "#747E8F");
+      root.setProperty("--log-ok", "#FFFFFF");
+
+      bgPalette = {
+        deepHex: "#07080B",
+        darkObs: [7, 8, 11],
+        midObs:  [22, 25, 32],
+        hiObs:   [38, 43, 54],
+        dimEdge: [62, 70, 84],
+        softEdge:[200, 210, 224],
+        acEdge:  [164, 178, 198],
+        hiEdge:  [242, 246, 252]
+      };
+    } else {
+      // Parametric Any-RGB Theme Generator (Gold or ANY user-picked RGB!)
+      const [h, sRaw, lRaw] = rgbToHsl(spec.rgb[0], spec.rgb[1], spec.rgb[2]);
+      const s = clamp(sRaw, 0.32, 0.96);
+      const lBase = clamp(lRaw, 0.44, 0.56);
+
+      const ac     = hslToRgb(h, s, lBase);
+      const mid    = hslToRgb(h, clamp(s * 0.98, 0.30, 0.96), clamp(lBase + 0.08, 0.50, 0.65));
+      const soft   = hslToRgb(h, clamp(s * 0.90, 0.28, 0.92), clamp(lBase + 0.17, 0.60, 0.76));
+      const core   = hslToRgb(h, clamp(s * 0.88, 0.25, 0.92), clamp(lBase + 0.25, 0.72, 0.85));
+      const bright = hslToRgb(h, clamp(s * 0.88, 0.25, 0.94), clamp(lBase + 0.31, 0.78, 0.89));
+      const tube   = hslToRgb(h, clamp(s * 0.72, 0.18, 0.88), 0.95);
+      const deep   = hslToRgb(h, clamp(s * 0.86, 0.30, 0.90), 0.24);
+
+      const surfS  = clamp(s * 0.44, 0.14, 0.42);
+      const richS  = clamp(s * 0.62, 0.22, 0.62);
+
+      const darkObs  = hslToRgb(h, surfS * 0.65, 0.030);
+      const midObs   = hslToRgb(h, surfS * 0.90, 0.085);
+      const hiObs    = hslToRgb(h, richS * 0.85, 0.145);
+      const dimEdge  = hslToRgb(h, surfS * 0.95, 0.23);
+
+      const facet    = hslToRgb(h, richS * 0.82, 0.125);
+      const facetHi  = hslToRgb(h, richS * 0.88, 0.175);
+      const bgTrack  = hslToRgb(h, surfS * 0.80, 0.055);
+      const cardTop  = hslToRgb(h, surfS * 0.85, 0.085);
+      const cardBot  = hslToRgb(h, surfS * 0.80, 0.050);
+      const bgField  = hslToRgb(h, surfS * 0.75, 0.042);
+      const bgLog    = hslToRgb(h, surfS * 0.70, 0.028);
+      const pillBg   = hslToRgb(h, surfS * 0.80, 0.055);
+      const teleBg   = hslToRgb(h, surfS * 0.92, 0.105);
+      const teleHi   = hslToRgb(h, richS, 0.21);
+      const segTop   = hslToRgb(h, richS * 0.88, 0.19);
+      const segBot   = hslToRgb(h, richS * 0.82, 0.11);
+      const miniTop  = hslToRgb(h, surfS * 0.90, 0.115);
+      const miniBot  = hslToRgb(h, surfS * 0.82, 0.068);
+      const secTop   = hslToRgb(h, surfS * 0.86, 0.090);
+      const secBot   = hslToRgb(h, surfS * 0.78, 0.056);
+      const secActT  = hslToRgb(h, richS * 0.92, 0.19);
+      const secActB  = hslToRgb(h, richS * 0.85, 0.11);
+      const orbMid   = hslToRgb(h, richS * 0.86, 0.125);
+      const orbEdge  = hslToRgb(h, surfS * 0.70, 0.036);
+      const orbActM  = hslToRgb(h, richS * 0.94, 0.195);
+      const orbActE  = hslToRgb(h, richS * 0.80, 0.052);
+      const orbConM  = hslToRgb(h, richS * 0.90, 0.145);
+      const orbConE  = hslToRgb(h, surfS * 0.75, 0.042);
+      const pillIT   = hslToRgb(h, richS * 0.94, 0.215);
+      const pillIB   = hslToRgb(h, richS * 0.88, 0.110);
+      const pillAT   = hslToRgb(h, richS * 0.90, 0.175);
+      const pillAB   = hslToRgb(h, richS * 0.84, 0.095);
+      const heroT    = hslToRgb(h, richS * 0.92, 0.185);
+      const heroB    = hslToRgb(h, richS * 0.86, 0.100);
+      const recess   = hslToRgb(h, surfS * 0.82, 0.055);
+      const rim      = hslToRgb(h, richS * 0.72, 0.215);
+      const dimLine  = hslToRgb(h, surfS * 0.80, 0.14);
+
+      const txtPri   = hslToRgb(h, clamp(s * 0.28, 0.08, 0.30), 0.975);
+      const txtSec   = hslToRgb(h, clamp(s * 0.24, 0.08, 0.26), 0.76);
+      const txtMut   = hslToRgb(h, clamp(s * 0.22, 0.08, 0.24), 0.54);
+      const logTxt   = hslToRgb(h, clamp(s * 0.22, 0.08, 0.24), 0.89);
+      const logTs    = hslToRgb(h, clamp(s * 0.20, 0.06, 0.22), 0.48);
+      const logOk    = hslToRgb(h, clamp(s * 0.65, 0.20, 0.75), 0.91);
+
+      const deepHex  = rgbToHex(darkObs[0], darkObs[1], darkObs[2]);
+
+      root.setProperty("--ac-rgb", rgbStr(ac));
+      root.setProperty("--mid-rgb", rgbStr(mid));
+      root.setProperty("--soft-rgb", rgbStr(soft));
+      root.setProperty("--core-rgb", rgbStr(core));
+      root.setProperty("--bright-rgb", rgbStr(bright));
+      root.setProperty("--tube-rgb", rgbStr(tube));
+      root.setProperty("--deep-rgb", rgbStr(deep));
+      root.setProperty("--facet-rgb", rgbStr(facet));
+      root.setProperty("--facet-hi-rgb", rgbStr(facetHi));
+
+      root.setProperty("--bg-deep", deepHex);
+      root.setProperty("--bg-track", cssRgb(bgTrack));
+      root.setProperty("--bg-card-top", cssRgba(cardTop, 0.94));
+      root.setProperty("--bg-card-bottom", cssRgba(cardBot, 0.96));
+      root.setProperty("--bg-field", cssRgb(bgField));
+      root.setProperty("--bg-log", cssRgb(bgLog));
+      root.setProperty("--pill-bg", cssRgb(pillBg));
+      root.setProperty("--telemetry-bg", cssRgb(teleBg));
+      root.setProperty("--telemetry-hi", cssRgb(teleHi));
+      root.setProperty("--seg-top", cssRgb(segTop));
+      root.setProperty("--seg-bot", cssRgb(segBot));
+      root.setProperty("--mini-top", cssRgb(miniTop));
+      root.setProperty("--mini-bot", cssRgb(miniBot));
+      root.setProperty("--sec-top", cssRgb(secTop));
+      root.setProperty("--sec-bot", cssRgb(secBot));
+      root.setProperty("--sec-act-top", cssRgb(secActT));
+      root.setProperty("--sec-act-bot", cssRgb(secActB));
+      root.setProperty("--orb-mid", cssRgba(orbMid, 0.95));
+      root.setProperty("--orb-edge", cssRgb(orbEdge));
+      root.setProperty("--orb-act-mid", cssRgba(orbActM, 0.96));
+      root.setProperty("--orb-act-edge", cssRgb(orbActE));
+      root.setProperty("--orb-conn-mid", cssRgba(orbConM, 0.96));
+      root.setProperty("--orb-conn-edge", cssRgb(orbConE));
+      root.setProperty("--pill-idle-top", cssRgb(pillIT));
+      root.setProperty("--pill-idle-bot", cssRgb(pillIB));
+      root.setProperty("--pill-act-top", cssRgb(pillAT));
+      root.setProperty("--pill-act-bot", cssRgb(pillAB));
+      root.setProperty("--hero-top", cssRgb(heroT));
+      root.setProperty("--hero-bot", cssRgb(heroB));
+      root.setProperty("--prism-recess", cssRgba(recess, 0.92));
+      root.setProperty("--accent-rim", cssRgb(rim));
+      root.setProperty("--accent-dim-line", cssRgb(dimLine));
+      root.setProperty("--text-primary", cssRgb(txtPri));
+      root.setProperty("--text-secondary", cssRgb(txtSec));
+      root.setProperty("--text-muted", cssRgb(txtMut));
+      root.setProperty("--log-text", cssRgb(logTxt));
+      root.setProperty("--log-ts", cssRgb(logTs));
+      root.setProperty("--log-ok", cssRgb(logOk));
+
+      bgPalette = {
+        deepHex,
+        darkObs,
+        midObs,
+        hiObs,
+        dimEdge,
+        softEdge: soft,
+        acEdge: ac,
+        hiEdge: bright
+      };
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", bgPalette.deepHex);
+
+    renderObsidianTriangleBg();
+    syncCaptionIcon();
+  }
+
+  function syncCaptionIcon() {
+    const svg = document.getElementById("captionIconSvg");
+    const img = document.getElementById("captionIconImg");
+    if (!svg || !img) return;
+    if (state.iconCustomDataUrl) {
+      img.src = state.iconCustomDataUrl;
+      img.classList.remove("hidden");
+      svg.classList.add("hidden");
+    } else {
+      img.classList.add("hidden");
+      svg.classList.remove("hidden");
+    }
   }
 
   const $ = (id) => document.getElementById(id);
@@ -1518,8 +2090,15 @@
   const chkOnDemand = $("chkOnDemand");
   const homeWifiInput = $("homeWifiInput");
   const appLabelInput = $("appLabelInput");
-  const hueSlider = $("hueSlider");
-  const hueVal = $("hueVal");
+  const rgbPickerPanel = $("rgbPickerPanel");
+  const rgbColorInput = $("rgbColorInput");
+  const rgbHexLabel = $("rgbHexLabel");
+  const rgbR = $("rgbR");
+  const rgbG = $("rgbG");
+  const rgbB = $("rgbB");
+  const rgbRVal = $("rgbRVal");
+  const rgbGVal = $("rgbGVal");
+  const rgbBVal = $("rgbBVal");
   const iconCanvas = $("iconCanvas");
   const consoleLog = $("consoleLog");
   const statusDot = $("statusDot");
@@ -1771,9 +2350,11 @@
   chkOnDemand.checked = !!state.onDemand;
   homeWifiInput.value = state.homeWifi;
   appLabelInput.value = state.appLabel;
-  hueSlider.value = state.iconHue || 0;
-  hueVal.textContent = state.iconHue || 0;
   if (state.iconCustomDataUrl) $("btnClearPhoto").classList.remove("hidden");
+  if (isStandalone) {
+    $("setupDivider").textContent = "Reinstall Full VPN + App Profile";
+    $("iconStudioHint").textContent = "Colors update the app live right away. Tap Apply below to update your iPhone Home Screen icon anytime.";
+  }
 
   function setSetupBadge(msg, kind = "") {
     setupHostBadge.textContent = msg;
@@ -1890,26 +2471,38 @@
   });
   $("btnClearLog").addEventListener("click", () => { consoleLog.innerHTML = ""; });
 
-  // Icon Studio using the real official logo.png
+  // Theme & Icon Studio (Default, Gold, Glass, Pick RGB + Upload Photo)
   officialLogo.onload = () => { logoLoaded = true; drawIcon(); };
   officialLogo.src = "assets/logo.png";
+
+  function syncRgbControlsFromState() {
+    const [r, g, b] = hexToRgb(state.themeColor || "#7C3AED");
+    const hex = rgbToHex(r, g, b);
+    rgbColorInput.value = hex;
+    rgbHexLabel.textContent = hex;
+    rgbR.value = r; rgbRVal.textContent = r;
+    rgbG.value = g; rgbGVal.textContent = g;
+    rgbB.value = b; rgbBVal.textContent = b;
+    rgbPickerPanel.classList.toggle("hidden", state.iconPreset !== "rgb");
+  }
 
   function buildPresetGrid() {
     const grid = $("presetGrid");
     grid.innerHTML = "";
-    ICON_PRESETS.forEach(p => {
+    THEME_MODES.forEach(p => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "preset-btn" + (state.iconPreset === p.id && !state.iconCustomDataUrl ? " active" : "");
-      btn.innerHTML = `<div class="swatch" style="background:${p.swatch};"></div>${p.name}`;
+      const isAct = (state.iconPreset === p.id);
+      btn.className = "preset-btn" + (isAct ? " active" : "");
+      const swStyle = (p.id === "rgb" && isAct)
+        ? `background:linear-gradient(135deg,#0B0812,${state.themeColor});`
+        : `background:${p.swatch};`;
+      btn.innerHTML = `<div class="swatch" style="${swStyle}"></div>${p.name}`;
       btn.addEventListener("click", () => {
         state.iconPreset = p.id;
-        state.iconHue = p.hue;
-        state.iconCustomDataUrl = "";
-        hueSlider.value = p.hue;
-        hueVal.textContent = p.hue;
-        $("btnClearPhoto").classList.add("hidden");
         saveState();
+        syncRgbControlsFromState();
+        applyAppTheme();
         buildPresetGrid();
         drawIcon();
       });
@@ -1917,15 +2510,31 @@
     });
   }
 
-  hueSlider.addEventListener("input", () => {
-    state.iconHue = parseInt(hueSlider.value, 10) || 0;
-    state.iconPreset = "hue";
-    state.iconCustomDataUrl = "";
-    hueVal.textContent = state.iconHue;
-    $("btnClearPhoto").classList.add("hidden");
+  let rgbRaf = 0;
+  function setCustomRgb(r, g, b) {
+    state.iconPreset = "rgb";
+    state.themeColor = rgbToHex(r, g, b);
+    syncRgbControlsFromState();
     saveState();
-    buildPresetGrid();
-    drawIcon();
+    if (!rgbRaf) {
+      rgbRaf = requestAnimationFrame(() => {
+        rgbRaf = 0;
+        applyAppTheme();
+        drawIcon();
+        const rgbSwatch = document.querySelector("#presetGrid .preset-btn:last-child .swatch");
+        if (rgbSwatch) rgbSwatch.style.background = `linear-gradient(135deg,#0B0812,${state.themeColor})`;
+      });
+    }
+  }
+
+  rgbColorInput.addEventListener("input", () => {
+    const [r, g, b] = hexToRgb(rgbColorInput.value);
+    setCustomRgb(r, g, b);
+  });
+  [rgbR, rgbG, rgbB].forEach(sl => {
+    sl.addEventListener("input", () => {
+      setCustomRgb(parseInt(rgbR.value, 10) || 0, parseInt(rgbG.value, 10) || 0, parseInt(rgbB.value, 10) || 0);
+    });
   });
 
   $("iconFileInput").addEventListener("change", (ev) => {
@@ -1943,7 +2552,7 @@
         state.iconCustomDataUrl = tmp.toDataURL("image/png");
         $("btnClearPhoto").classList.remove("hidden");
         saveState();
-        buildPresetGrid();
+        syncCaptionIcon();
         drawIcon();
       };
       img.src = reader.result;
@@ -1953,12 +2562,9 @@
 
   $("btnClearPhoto").addEventListener("click", () => {
     state.iconCustomDataUrl = "";
-    state.iconPreset = "original";
-    state.iconHue = 0;
-    hueSlider.value = 0; hueVal.textContent = 0;
     $("btnClearPhoto").classList.add("hidden");
     saveState();
-    buildPresetGrid();
+    syncCaptionIcon();
     drawIcon();
   });
 
@@ -1967,7 +2573,7 @@
     const w = 180, h = 180;
     ctx.save();
     ctx.filter = "none";
-    ctx.fillStyle = "#06060B";
+    ctx.fillStyle = bgPalette.deepHex || "#06060B";
     ctx.fillRect(0, 0, w, h);
 
     if (state.iconCustomDataUrl) {
@@ -1982,13 +2588,35 @@
       const pad = Math.round(officialLogo.width * 0.085);
       const sw = officialLogo.width - pad * 2;
       const sh = officialLogo.height - pad * 2;
-      if (state.iconPreset === "hue") {
-        ctx.filter = `hue-rotate(${state.iconHue}deg) saturate(1.15)`;
-      } else {
-        const preset = ICON_PRESETS.find(p => p.id === state.iconPreset) || ICON_PRESETS[0];
-        ctx.filter = preset.filter || "none";
-      }
       ctx.drawImage(officialLogo, pad, pad, sw, sh, 0, 0, w, h);
+
+      const spec = getActiveThemeSpec();
+      if (spec.mode !== "default") {
+        try {
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          if (spec.isGlass) {
+            for (let i = 0; i < d.length; i += 4) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const boosted = clamp((lum - 14) * 1.18 + 16, 0, 255);
+              d[i]     = clamp(boosted * 0.96, 0, 255);
+              d[i + 1] = clamp(boosted * 0.99, 0, 255);
+              d[i + 2] = clamp(boosted * 1.04, 0, 255);
+            }
+          } else {
+            const [targetH, targetS] = rgbToHsl(spec.rgb[0], spec.rgb[1], spec.rgb[2]);
+            const satMul = clamp(targetS / 0.80, 0.35, 1.25);
+            for (let i = 0; i < d.length; i += 4) {
+              const [ph, ps, pl] = rgbToHsl(d[i], d[i + 1], d[i + 2]);
+              if (ps > 0.04) {
+                const [nr, ng, nb] = hslToRgb(targetH, clamp(ps * satMul, 0, 1), pl);
+                d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
+              }
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } catch {}
+      }
     }
     ctx.restore();
   }
@@ -2145,11 +2773,16 @@
     });
   }
   function buildAppUrlWithBackupHash() {
-    const b64 = btoa(JSON.stringify({ code: state.code, relayHost: state.relayHost, shortcutName: state.shortcutName }))
-      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const b64 = btoa(JSON.stringify({
+      code: state.code,
+      relayHost: state.relayHost,
+      shortcutName: state.shortcutName,
+      iconPreset: state.iconPreset,
+      themeColor: state.themeColor
+    })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     return `${PERMANENT_APP_URL}#cfg=${b64}`;
   }
-  function buildWebClipPayloadXml(iconB64) {
+  function buildWebClipPayloadXml(iconB64, payloadId = "com.dromos.vpn.webclip") {
     const label = escXml(state.appLabel || "Dromos VPN");
     return `
         <dict>
@@ -2159,7 +2792,7 @@
             <key>IsRemovable</key><true/>
             <key>Label</key><string>${label}</string>
             <key>PayloadDisplayName</key><string>${label} App Icon</string>
-            <key>PayloadIdentifier</key><string>com.dromos.vpn.webclip</string>
+            <key>PayloadIdentifier</key><string>${payloadId}</string>
             <key>PayloadType</key><string>com.apple.webClip.managed</string>
             <key>PayloadUUID</key><string>${randUUID()}</string>
             <key>PayloadVersion</key><integer>1</integer>
@@ -2286,15 +2919,18 @@
   });
 
   $("btnUpdateIconOnly").addEventListener("click", async () => {
-    if (!resolvedHomeBaseUrl && (state.code || "").length === 6) {
-      await lookupHomePCForSetup(state.code);
-    }
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    const btn = $("btnUpdateIconOnly");
+    btn.disabled = true;
+    try {
+      if (!resolvedHomeBaseUrl && (state.code || "").length === 6) {
+        await lookupHomePCForSetup(state.code);
+      }
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>PayloadContent</key>
-    <array>${buildWebClipPayloadXml(getIconBase64PNG())}
+    <array>${buildWebClipPayloadXml(getIconBase64PNG(), "com.dromos.vpn.webclip.custom")}
     </array>
     <key>PayloadDisplayName</key><string>Dromos VPN Icon</string>
     <key>PayloadIdentifier</key><string>com.dromos.vpn.webclip.profile</string>
@@ -2303,9 +2939,14 @@
     <key>PayloadVersion</key><integer>1</integer>
 </dict>
 </plist>`;
-    downloadMobileConfig(xml, "DromosVPN_Icon.mobileconfig");
+      downloadMobileConfig(xml, "DromosVPN_Icon.mobileconfig");
+    } finally {
+      btn.disabled = false;
+    }
   });
 
+  syncRgbControlsFromState();
+  applyAppTheme();
   buildPresetGrid();
   renderMode();
   if (state.code.length === 6) {
