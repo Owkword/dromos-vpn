@@ -1,9 +1,0 @@
-version: 1
-bundleID: com.dromos.vpn
-product: DromosVPN
-infoPath: DromosVPN-Info.plist
-entitlementsPath: DromosVPN.entitlements
-extensions:
-  - product: DromosPacketTunnel
-    infoPath: PacketTunnel-Info.plist
-    entitlementsPath: PacketTunnel.entitlements
