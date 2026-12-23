@@ -128,7 +128,7 @@ jobs:
           TAG_NAME: ${{ inputs.release_tag || github.ref_name }}
         run: |
           ls -lh release-assets/
-          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release create "$TAG_NAME" --title "Dromos VPN $TAG_NAME" --notes "Multi-platform release: Windows, macOS Universal App, Android Mobile APK, and Chromebook APK."
+          if ! gh release view "$TAG_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" --repo "${{ github.repository }}" --title "Dromos VPN $TAG_NAME" --notes "Multi-platform release: Windows, macOS Universal App, Android Mobile APK, and Chromebook APK."
           fi
-          gh release upload "$TAG_NAME" release-assets/* --clobber
+          gh release upload "$TAG_NAME" release-assets/* --repo "${{ github.repository }}" --clobber
