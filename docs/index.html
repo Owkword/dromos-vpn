@@ -1578,6 +1578,9 @@
   if (state.code.length === 6 && showingSetup) {
     lookupHomePCForSetup(state.code);
   }
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !location.pathname.startsWith("/ios")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
   logLine("[Dromos VPN Ready] Static 6-Digit Code + Native IKEv2 MOBIKE active.");
 })();
 </script>
