@@ -1366,7 +1366,7 @@
                     <stop offset="48%" stop-color="var(--accent)" stop-opacity="0.34" />
                     <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
                   </radialGradient>
-                  <linearGradient id="dromosPowerStroke" x1="50%" y1="0%" x2="50%" y2="100%">
+                  <linearGradient id="dromosPowerStroke" gradientUnits="userSpaceOnUse" x1="50" y1="43" x2="50" y2="69">
                     <stop offset="0%" stop-color="var(--accent-bright)" />
                     <stop offset="55%" stop-color="var(--accent-soft)" />
                     <stop offset="100%" stop-color="var(--accent-mid)" />
@@ -1380,14 +1380,16 @@
                 <polygon points="50,27 77,74 23,74" fill="var(--prism-recess)" />
                 <!-- Luminous radial core aura matching the glowing purple orb inside logo.png -->
                 <circle cx="50" cy="56.5" r="19" fill="url(#dromosCoreHalo)" />
-                <!-- Soft outer neon glow stroke + crisp vivid glowing Power icon -->
-                <g stroke="var(--accent-mid)" stroke-opacity="0.52" stroke-width="5.6" stroke-linecap="round">
-                  <path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" />
-                  <line x1="50" y1="43.5" x2="50" y2="55.2" />
-                </g>
-                <g stroke="url(#dromosPowerStroke)" stroke-width="2.9" stroke-linecap="round">
-                  <path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" />
-                  <line x1="50" y1="43.5" x2="50" y2="55.2" />
+                <!-- Soft outer neon glow stroke + crisp vivid glowing Power icon (5% smaller toward center) -->
+                <g transform="translate(50 56) scale(0.95) translate(-50 -56)">
+                  <g stroke="var(--accent-mid)" stroke-opacity="0.52" stroke-width="5.6" stroke-linecap="round">
+                    <path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" />
+                    <line x1="50" y1="43.5" x2="50" y2="55.2" />
+                  </g>
+                  <g stroke="url(#dromosPowerStroke)" stroke-width="2.9" stroke-linecap="round">
+                    <path d="M57.8 49.6a10.9 10.9 0 1 1-15.6 0" />
+                    <line x1="50" y1="43.5" x2="50" y2="55.2" />
+                  </g>
                 </g>
               </svg>
               <span class="orb-title js-connect-label">Connect</span>
